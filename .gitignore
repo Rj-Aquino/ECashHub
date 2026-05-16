@@ -41,3 +41,9 @@ app-example
 # generated native folders
 /ios
 /android
+
+# Others
+.vscode
+.claude
+AGENTS.md
+CLAUDE.md

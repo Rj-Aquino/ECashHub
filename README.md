@@ -1,56 +1,98 @@
-# Welcome to your Expo app 👋
+# ECashHub 💸
 
-This is an [Expo](https://expo.dev) project created with [`create-expo-app`](https://www.npmjs.com/package/create-expo-app).
+ECashHub is a cross-platform mobile application built with [Expo](https://expo.dev) and [React Native](https://reactnative.dev/).
 
-## Get started
+## 🚀 Quick Start
 
-1. Install dependencies
+### Prerequisites
+- [Node.js](https://nodejs.org/) (LTS)
+- [pnpm](https://pnpm.io/) (v10+)
+- [Expo Go](https://expo.dev/go) app on your Android/iOS device
 
+### Setup
+1. **Clone the repository**
+2. **Install dependencies**
    ```bash
-   npm install
+   pnpm install
    ```
-
-2. Start the app
-
+3. **Start the development server**
    ```bash
-   npx expo start
+   pnpm expo start --tunnel
    ```
+   *Note: Using `--tunnel` is recommended to bypass local network/firewall issues on Android.*
 
-In the output, you'll find options to open the app in a
+---
 
-- [development build](https://docs.expo.dev/develop/development-builds/introduction/)
-- [Android emulator](https://docs.expo.dev/workflow/android-studio-emulator/)
-- [iOS simulator](https://docs.expo.dev/workflow/ios-simulator/)
-- [Expo Go](https://expo.dev/go), a limited sandbox for trying out app development with Expo
+## 🛠 Tech Stack
+- **Framework:** Expo SDK 54 (Stable)
+- **Router:** Expo Router v6 (File-based routing)
+- **Package Manager:** pnpm
+- **Styling:** React Native Stylesheets with Dark/Light mode support
 
-You can start developing by editing the files inside the **app** directory. This project uses [file-based routing](https://docs.expo.dev/router/introduction).
+---
 
-## Get a fresh project
-
-When you're ready, run:
-
-```bash
-npm run reset-project
+## 📂 Project Structure
+```text
+src/
+├── app/               # Expo Router pages
+│   ├── (tabs)/        # Main tab navigation
+│   ├── _layout.tsx    # Root layout & font loading
+│   └── +not-found.tsx # 404 handler
+├── components/        # Shared UI components
+│   └── Themed.tsx     # Base components for theme support
+├── hooks/             # Custom React hooks
+│   └── use-color-scheme.ts
+└── constants/         # Theme constants and global styles
 ```
 
-This command will move the starter code to the **app-example** directory and create a blank **app** directory where you can start developing.
+---
 
-### Other setup steps
+## 🧑‍💻 Development Workflow
 
-- To set up ESLint for linting, run `npx expo lint`, or follow our guide on ["Using ESLint and Prettier"](https://docs.expo.dev/guides/using-eslint/)
-- If you'd like to set up unit testing, follow our guide on ["Unit Testing with Jest"](https://docs.expo.dev/develop/unit-testing/)
-- Learn more about the TypeScript setup in this template in our guide on ["Using TypeScript"](https://docs.expo.dev/guides/typescript/)
+### Creating New Screens
+Add a new `.tsx` file in `src/app/`. For tab screens, add them to `src/app/(tabs)/`.
+```tsx
+import { ThemedText, ThemedView } from '@/components/Themed';
 
-## Learn more
+export default function MyScreen() {
+  return (
+    <ThemedView>
+      <ThemedText>Hello World</ThemedText>
+    </ThemedView>
+  );
+}
+```
 
-To learn more about developing your project with Expo, look at the following resources:
+### Using Absolute Imports
+Use the `@/*` alias to import from the `src` directory:
+`import { Component } from '@/components/Component';`
 
-- [Expo documentation](https://docs.expo.dev/): Learn fundamentals, or go into advanced topics with our [guides](https://docs.expo.dev/guides).
-- [Learn Expo tutorial](https://docs.expo.dev/tutorial/introduction/): Follow a step-by-step tutorial where you'll create a project that runs on Android, iOS, and the web.
+---
 
-## Join the community
+## ⚠️ Troubleshooting
 
-Join our community of developers creating universal apps.
+### "Failed to download remote update"
+If your Android device fails to connect to the computer:
+1. Ensure both are on the same Wi-Fi.
+2. Use the **Tunnel Mode**: `pnpm expo start --tunnel`.
+3. Clear the Metro cache: `pnpm expo start -c`.
+4. If you see a version mismatch error, ensure your project is set to **SDK 54** (the current stable version for Expo Go).
 
-- [Expo on GitHub](https://github.com/expo/expo): View our open source platform and contribute.
-- [Discord community](https://chat.expo.dev): Chat with Expo users and ask questions.
+### Cleaning the Project
+If dependencies or cache get corrupted:
+```bash
+# Clear pnpm store and node_modules
+rm -rf node_modules
+pnpm install
+
+# Start expo with clean cache
+pnpm expo start -c
+```
+
+---
+
+## 📜 Scripts
+- `pnpm start`: Start Expo server
+- `pnpm android`: Start Expo and open on Android emulator
+- `pnpm ios`: Start Expo and open on iOS simulator
+- `pnpm lint`: Run linting checks
