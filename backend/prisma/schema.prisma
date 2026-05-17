@@ -1,0 +1,117 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id            String        @id @default(uuid())
+  fullName      String
+  mobileNumber  String        @unique
+  email         String        @unique
+  passwordHash  String
+  role          Role          @default(STORE_OWNER)
+  accountStatus AccountStatus @default(ACTIVE)
+  lastLogin     DateTime?
+  createdAt     DateTime      @default(now())
+  updatedAt     DateTime      @updatedAt
+
+  // Relations
+  authLogs        AuthLog[]
+  otpCodes        OtpCode[]
+  smsTransactions SmsTransaction[]
+
+  @@map("users")
+}
+
+model AuthLog {
+  id           String       @id @default(uuid())
+  userId       String?
+  eventType    AuthEvent
+  ipAddress    String?
+  mobileNumber String?
+  notes        String?
+  createdAt    DateTime     @default(now())
+
+  user         User?        @relation(fields: [userId], references: [id], onDelete: SetNull)
+
+  @@map("auth_logs")
+}
+
+model OtpCode {
+  id        String   @id @default(uuid())
+  userId    String
+  otpCode   String
+  isUsed    Boolean  @default(false)
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("otp_codes")
+}
+
+model SmsTransaction {
+  id                String            @id @default(uuid())
+  userId            String
+  senderName        String
+  rawSmsContent     String
+  smsTimestamp      DateTime
+  transactionStatus TransactionStatus @default(PENDING)
+  createdAt         DateTime          @default(now())
+
+  user              User              @relation(fields: [userId], references: [id], onDelete: Cascade)
+  smsLogs           SmsLog[]
+
+  @@map("sms_transactions")
+}
+
+model SmsLog {
+  id               String       @id @default(uuid())
+  smsTransactionId String?
+  eventType        SmsEvent
+  notes            String?
+  createdAt        DateTime     @default(now())
+
+  smsTransaction   SmsTransaction? @relation(fields: [smsTransactionId], references: [id], onDelete: SetNull)
+
+  @@map("sms_logs")
+}
+
+enum Role {
+  ADMIN
+  STORE_OWNER
+}
+
+enum AccountStatus {
+  ACTIVE
+  LOCKED
+  DISABLED
+}
+
+enum AuthEvent {
+  REGISTRATION
+  LOGIN_SUCCESS
+  LOGIN_FAILED
+  PASSWORD_RESET
+  LOGOUT
+  DUPLICATE_DETECTED
+}
+
+enum TransactionStatus {
+  PENDING
+  PROCESSED
+  FAILED
+}
+
+enum SmsEvent {
+  SMS_DETECTED
+  SMS_VALIDATED
+  TRANSACTION_RECORDED
+  DUPLICATE_DETECTED
+  UNSUPPORTED_SMS
+  PROCESSING_FAILED
+}
