@@ -14,31 +14,31 @@ export default function TabLayout() {
       }}
     >
       <Tabs.Screen
-        name="home"
+        name="home/index"
         options={{
           title: 'Home',
         }}
       />
       <Tabs.Screen
-        name="transaction"
+        name="transaction/index"
         options={{
           title: 'Transactions',
         }}
       />
       <Tabs.Screen
-        name="scanner"
+        name="scanner/index"
         options={{
           title: 'Scanner',
         }}
       />
       <Tabs.Screen
-        name="report"
+        name="report/index"
         options={{
           title: 'Reports',
         }}
       />
       <Tabs.Screen
-        name="profile"
+        name="profile/index"
         options={{
           title: 'Profile',
         }}
