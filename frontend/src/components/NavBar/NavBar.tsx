@@ -17,7 +17,6 @@ import Animated, {
   withRepeat,
   withSequence,
   Easing,
-  interpolateColor,
 } from 'react-native-reanimated';
 import type { BottomTabBarProps } from '@react-navigation/bottom-tabs';
 import {
@@ -68,11 +67,11 @@ interface TabConfig {
 }
 
 const TAB_CONFIG: TabConfig[] = [
-  { key: 'home', label: 'HOME', icon: ({ color, size }) => <Home color={color} size={size} /> },
-  { key: 'transaction', label: 'TRANSACTIONS', icon: ({ color, size }) => <ArrowLeftRight color={color} size={size} /> },
-  { key: 'scanner', label: '', isCenter: true, icon: () => null },
-  { key: 'report', label: 'REPORTS', icon: ({ color, size }) => <BarChart3 color={color} size={size} /> },
-  { key: 'profile', label: 'PROFILE', icon: ({ color, size }) => <CircleUserRound color={color} size={size} /> },
+  { key: 'home/index', label: 'HOME', icon: ({ color, size }) => <Home color={color} size={size} /> },
+  { key: 'transaction/index', label: 'TRANSACTIONS', icon: ({ color, size }) => <ArrowLeftRight color={color} size={size} /> },
+  { key: 'scanner/index', label: '', isCenter: true, icon: () => null },
+  { key: 'report/index', label: 'REPORTS', icon: ({ color, size }) => <BarChart3 color={color} size={size} /> },
+  { key: 'profile/index', label: 'PROFILE', icon: ({ color, size }) => <CircleUserRound color={color} size={size} /> },
 ];
 
 // ── Animated Tab Item ────────────────────────────────────────
@@ -88,28 +87,25 @@ interface NavBarTabProps {
 }
 
 function NavBarTab({ config, isFocused, onPress, onLongPress, iconSize }: NavBarTabProps) {
-  const progress = useSharedValue(isFocused ? 1 : 0);
+  // ── Shared values driven by useEffect (Reanimated 4 correct pattern) ──
+  const scale = useSharedValue(isFocused ? 1.12 : 1);
+  const opacity = useSharedValue(isFocused ? 1 : 0.55);
 
   React.useEffect(() => {
-    progress.value = withTiming(isFocused ? 1 : 0, {
-      duration: 250,
-      easing: Easing.out(Easing.cubic),
+    scale.value = withSpring(isFocused ? 1.12 : 1, {
+      damping: 15,
+      stiffness: 180,
     });
+    opacity.value = withTiming(isFocused ? 1 : 0.55, { duration: 200 });
   }, [isFocused]);
 
+  // ── Read .value — never call animation drivers here ──
   const animatedIconStyle = useAnimatedStyle(() => ({
-    transform: [
-      {
-        scale: withSpring(isFocused ? 1.12 : 1, {
-          damping: 15,
-          stiffness: 180,
-        }),
-      },
-    ],
+    transform: [{ scale: scale.value }],
   }));
 
   const animatedLabelStyle = useAnimatedStyle(() => ({
-    opacity: withTiming(isFocused ? 1 : 0.55, { duration: 200 }),
+    opacity: opacity.value,
   }));
 
   const iconColor = isFocused ? AccentColors.default : TextColors.secondary;
@@ -214,6 +210,19 @@ export default function NavBar({ state, descriptors, navigation }: BottomTabBarP
   const centerSize = isSmallScreen ? 56 : 64;
   const barPaddingTop = Space.sm;
 
+  // Helper: find route index by tab key — handles both exact match
+  // and directory-style names (e.g. "home" matches "home" or "home/index")
+  const findRouteIndex = (tabKey: string): number => {
+    // Try exact match first
+    const exact = state.routes.findIndex(r => r.name === tabKey);
+    if (exact !== -1) return exact;
+
+    // Fallback: match by prefix (for directory-based routes)
+    return state.routes.findIndex(
+      r => r.name.startsWith(tabKey + '/') || r.name.startsWith(tabKey)
+    );
+  };
+
   return (
     <View
       style={[
@@ -231,9 +240,9 @@ export default function NavBar({ state, descriptors, navigation }: BottomTabBarP
             <NavBarCenterButton
               key="center"
               onPress={() => {
-                const scannerRoute = state.routes.find(r => r.name === 'scanner');
-                if (scannerRoute) {
-                  navigation.navigate(scannerRoute.name);
+                const scannerIdx = findRouteIndex('scanner/index');
+                if (scannerIdx !== -1) {
+                  navigation.navigate(state.routes[scannerIdx].name);
                 }
               }}
               size={centerSize}
@@ -242,8 +251,7 @@ export default function NavBar({ state, descriptors, navigation }: BottomTabBarP
         }
 
         // ── Regular tab ──
-        // Find the matching route in the navigation state
-        const routeIndex = state.routes.findIndex(r => r.name === tabConfig.key);
+        const routeIndex = findRouteIndex(tabConfig.key);
         if (routeIndex === -1) return null;
 
         const route = state.routes[routeIndex];
