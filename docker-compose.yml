@@ -33,8 +33,18 @@ services:
       - PORT=3000
       - NODE_ENV=development
       - DATABASE_URL=postgresql://postgres:postgres@db:5432/ecash_db?schema=public
-      - JWT_SECRET=ecashhub_jwt_secret_prod
-      - JWT_EXPIRES_IN=7d
+      # JWT — split into short-lived access token + long-lived refresh token
+      - JWT_ACCESS_SECRET=ecashhub_access_secret_change_in_prod
+      - JWT_ACCESS_EXPIRES_IN=15m
+      - JWT_REFRESH_SECRET=ecashhub_refresh_secret_change_in_prod
+      - JWT_REFRESH_EXPIRES_IN=7d
+      # Email (SMTP) — replace with your Mailtrap or real provider credentials
+      - SMTP_HOST=smtp.gmail.com
+      - SMTP_PORT=587
+      - SMTP_SECURE=false
+      - SMTP_USER=busoperationsmanagementsystem@gmail.com
+      - SMTP_PASS=acijgmowwhaqpcoz
+      - EMAIL_FROM=ECashHub <no-reply@ecashhub.com>
     depends_on:
       db:
         condition: service_healthy

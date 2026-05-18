@@ -8,23 +8,38 @@ datasource db {
 }
 
 model User {
-  id            String        @id @default(uuid())
-  fullName      String
-  mobileNumber  String        @unique
-  email         String        @unique
-  passwordHash  String
-  role          Role          @default(STORE_OWNER)
-  accountStatus AccountStatus @default(ACTIVE)
-  lastLogin     DateTime?
-  createdAt     DateTime      @default(now())
-  updatedAt     DateTime      @updatedAt
+  id               String        @id @default(uuid())
+  fullName         String
+  mobileNumber     String        @unique
+  email            String        @unique
+  passwordHash     String
+  role             Role          @default(STORE_OWNER)
+  accountStatus    AccountStatus @default(ACTIVE)
+  isEmailVerified  Boolean       @default(false)
+  lastLogin        DateTime?
+  createdAt        DateTime      @default(now())
+  updatedAt        DateTime      @updatedAt
 
   // Relations
   authLogs        AuthLog[]
   otpCodes        OtpCode[]
   smsTransactions SmsTransaction[]
+  refreshTokens   RefreshToken[]
 
   @@map("users")
+}
+
+model RefreshToken {
+  id        String   @id @default(uuid())
+  tokenHash String   @unique
+  userId    String
+  expiresAt DateTime
+  isRevoked Boolean  @default(false)
+  createdAt DateTime @default(now())
+
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("refresh_tokens")
 }
 
 model AuthLog {
@@ -45,6 +60,7 @@ model OtpCode {
   id        String   @id @default(uuid())
   userId    String
   otpCode   String
+  otpType   OtpType  @default(PASSWORD_RESET)
   isUsed    Boolean  @default(false)
   expiresAt DateTime
   createdAt DateTime @default(now())
@@ -92,13 +108,22 @@ enum AccountStatus {
   DISABLED
 }
 
+enum OtpType {
+  EMAIL_VERIFICATION
+  PASSWORD_RESET
+}
+
 enum AuthEvent {
   REGISTRATION
   LOGIN_SUCCESS
   LOGIN_FAILED
-  PASSWORD_RESET
   LOGOUT
+  PASSWORD_RESET
   DUPLICATE_DETECTED
+  EMAIL_VERIFICATION_SENT
+  EMAIL_VERIFIED
+  TOKEN_REFRESH
+  TOKEN_REVOKED
 }
 
 enum TransactionStatus {
