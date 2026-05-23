@@ -3,12 +3,12 @@ import bcrypt from 'bcryptjs';
 import crypto from 'crypto';
 import prisma from '../utils/prisma';
 import { signAccessToken, signRefreshToken, verifyRefreshToken } from '../utils/jwt';
-import { sendVerificationEmail, sendPasswordResetEmail } from '../utils/email';
+import { sendOtpSms, sendPasswordResetSms } from '../utils/sms';
 import {
   registerSchema,
   loginSchema,
-  verifyEmailSchema,
-  resendVerificationSchema,
+  sendOtpSchema,
+  verifyOtpSchema,
   refreshTokenSchema,
   requestResetSchema,
   resetPasswordSchema,
@@ -25,8 +25,122 @@ function hashToken(token: string): string {
   return crypto.createHash('sha256').update(token).digest('hex');
 }
 
-// ─── Register ────────────────────────────────────────────────────────────────
+// ─── Registration Flow (Phone OTP based) ─────────────────────────────────────
 
+/**
+ * Step 1: Send registration OTP
+ */
+export const sendOtp = async (req: Request, res: Response) => {
+  try {
+    const parsed = sendOtpSchema.safeParse(req.body);
+    if (!parsed.success) {
+      return res.status(400).json({ error: 'Validation failed', details: parsed.error.format() });
+    }
+
+    const { mobileNumber } = parsed.data;
+
+    // Check if user already exists
+    const existingUser = await prisma.user.findUnique({
+      where: { mobileNumber },
+    });
+
+    if (existingUser) {
+      return res.status(409).json({ error: 'User with this mobile number already exists' });
+    }
+
+    // Invalidate existing unused registration OTPs for this number
+    await prisma.otpCode.updateMany({
+      where: {
+        mobileNumber,
+        otpType: OtpType.MOBILE_VERIFICATION,
+        isUsed: false,
+      },
+      data: { isUsed: true },
+    });
+
+    const otp = generateOtp();
+    const expiresAt = new Date(Date.now() + 15 * 60 * 1000); // 15 mins
+
+    await prisma.otpCode.create({
+      data: {
+        mobileNumber,
+        otpCode: otp,
+        otpType: OtpType.MOBILE_VERIFICATION,
+        expiresAt,
+      },
+    });
+
+    // Send SMS via SMS utility
+    await sendOtpSms(mobileNumber, otp);
+
+    await prisma.authLog.create({
+      data: {
+        eventType: AuthEvent.MOBILE_VERIFICATION_SENT,
+        mobileNumber,
+        ipAddress: req.ip,
+      },
+    });
+
+    res.status(200).json({
+      message: 'Verification code sent successfully.',
+    });
+  } catch (error) {
+    console.error('Send registration OTP error:', error);
+    res.status(500).json({ error: 'Internal server error' });
+  }
+};
+
+/**
+ * Step 2: Verify registration OTP
+ */
+export const verifyOtp = async (req: Request, res: Response) => {
+  try {
+    const parsed = verifyOtpSchema.safeParse(req.body);
+    if (!parsed.success) {
+      return res.status(400).json({ error: 'Validation failed', details: parsed.error.format() });
+    }
+
+    const { mobileNumber, otpCode } = parsed.data;
+
+    const otpRecord = await prisma.otpCode.findFirst({
+      where: {
+        mobileNumber,
+        otpCode,
+        otpType: OtpType.MOBILE_VERIFICATION,
+        isUsed: false,
+        expiresAt: { gt: new Date() },
+      },
+      orderBy: { createdAt: 'desc' },
+    });
+
+    if (!otpRecord) {
+      return res.status(400).json({ error: 'Invalid or expired verification code' });
+    }
+
+    // Mark as used to signify successful verification for the registration step
+    await prisma.otpCode.update({
+      where: { id: otpRecord.id },
+      data: { isUsed: true },
+    });
+
+    await prisma.authLog.create({
+      data: {
+        eventType: AuthEvent.MOBILE_VERIFIED,
+        mobileNumber,
+        ipAddress: req.ip,
+      },
+    });
+
+    res.status(200).json({ message: 'OTP verified successfully.' });
+  } catch (error) {
+    console.error('Verify registration OTP error:', error);
+    res.status(500).json({ error: 'Internal server error' });
+  }
+};
+
+/**
+ * Step 3: Complete registration (Setup Screen)
+ */
 export const register = async (req: Request, res: Response) => {
   try {
     const parsed = registerSchema.safeParse(req.body);
@@ -34,11 +148,11 @@ export const register = async (req: Request, res: Response) => {
       return res.status(400).json({ error: 'Validation failed', details: parsed.error.format() });
     }
 
-    const { fullName, mobileNumber, email, password } = parsed.data;
+    const { username, mobileNumber, password } = parsed.data;
 
     // Check duplicates
     const existingUser = await prisma.user.findFirst({
-      where: { OR: [{ email }, { mobileNumber }] },
+      where: { OR: [{ username }, { mobileNumber }] },
     });
 
     if (existingUser) {
@@ -46,10 +160,25 @@ export const register = async (req: Request, res: Response) => {
         data: {
           eventType: AuthEvent.DUPLICATE_DETECTED,
           mobileNumber,
-          notes: 'Attempted to register with existing email or mobile',
+          notes: 'Attempted to register with existing username or mobile number',
         },
       });
-      return res.status(409).json({ error: 'User with this email or mobile number already exists' });
+      return res.status(409).json({ error: 'Username or mobile number already exists' });
+    }
+
+    // Check if the phone number OTP was verified within the last 15 minutes
+    const verifiedOtp = await prisma.otpCode.findFirst({
+      where: {
+        mobileNumber,
+        otpType: OtpType.MOBILE_VERIFICATION,
+        isUsed: true,
+        createdAt: { gt: new Date(Date.now() - 15 * 60 * 1000) },
+      },
+      orderBy: { createdAt: 'desc' },
+    });
+
+    if (!verifiedOtp) {
+      return res.status(400).json({ error: 'Mobile number has not been verified or verification has expired' });
     }
 
     const salt = await bcrypt.genSalt(10);
@@ -57,37 +186,11 @@ export const register = async (req: Request, res: Response) => {
 
     const newUser = await prisma.user.create({
       data: {
-        fullName,
+        username,
         mobileNumber,
-        email,
         passwordHash,
         role: Role.STORE_OWNER,
-        isEmailVerified: false,
-      },
-    });
-
-    // Generate email verification OTP
-    const otp = generateOtp();
-    const expiresAt = new Date(Date.now() + 15 * 60 * 1000); // 15 mins
-
-    await prisma.otpCode.create({
-      data: {
-        userId: newUser.id,
-        otpCode: otp,
-        otpType: OtpType.EMAIL_VERIFICATION,
-        expiresAt,
-      },
-    });
-
-    // Send verification email
-    await sendVerificationEmail(email, otp);
-
-    await prisma.authLog.create({
-      data: {
-        userId: newUser.id,
-        eventType: AuthEvent.EMAIL_VERIFICATION_SENT,
-        mobileNumber: newUser.mobileNumber,
-        ipAddress: req.ip,
+        isMobileVerified: true,
       },
     });
 
@@ -100,142 +203,37 @@ export const register = async (req: Request, res: Response) => {
       },
     });
 
+    // Issue tokens directly upon successful registration
+    const accessToken = signAccessToken({ userId: newUser.id, role: newUser.role });
+    const refreshToken = signRefreshToken({ userId: newUser.id, role: newUser.role });
+
+    const refreshExpiresAt = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000); // 7d
+    await prisma.refreshToken.create({
+      data: {
+        tokenHash: hashToken(refreshToken),
+        userId: newUser.id,
+        expiresAt: refreshExpiresAt,
+      },
+    });
+
     res.status(201).json({
-      message: 'Registration successful. Please check your email to verify your account.',
-      userId: newUser.id,
+      message: 'Registration successful',
+      accessToken,
+      refreshToken,
+      user: {
+        id: newUser.id,
+        username: newUser.username,
+        mobileNumber: newUser.mobileNumber,
+        role: newUser.role,
+      },
     });
   } catch (error) {
-    console.error('Registration error:', error);
+    console.error('Complete registration error:', error);
     res.status(500).json({ error: 'Internal server error' });
   }
 };
 
-// ─── Verify Email ─────────────────────────────────────────────────────────────
-
-export const verifyEmail = async (req: Request, res: Response) => {
-  try {
-    const parsed = verifyEmailSchema.safeParse(req.body);
-    if (!parsed.success) {
-      return res.status(400).json({ error: 'Validation failed', details: parsed.error.format() });
-    }
-
-    const { identifier, otpCode } = parsed.data;
-
-    const user = await prisma.user.findFirst({
-      where: { OR: [{ email: identifier }, { mobileNumber: identifier }] },
-    });
-
-    if (!user) {
-      return res.status(400).json({ error: 'Invalid identifier or OTP' });
-    }
-
-    if (user.isEmailVerified) {
-      return res.status(400).json({ error: 'Email is already verified' });
-    }
-
-    const otpRecord = await prisma.otpCode.findFirst({
-      where: {
-        userId: user.id,
-        otpCode,
-        otpType: OtpType.EMAIL_VERIFICATION,
-        isUsed: false,
-        expiresAt: { gt: new Date() },
-      },
-      orderBy: { createdAt: 'desc' },
-    });
-
-    if (!otpRecord) {
-      return res.status(400).json({ error: 'Invalid or expired verification code' });
-    }
-
-    await prisma.$transaction([
-      prisma.user.update({
-        where: { id: user.id },
-        data: { isEmailVerified: true },
-      }),
-      prisma.otpCode.update({
-        where: { id: otpRecord.id },
-        data: { isUsed: true },
-      }),
-      prisma.authLog.create({
-        data: {
-          userId: user.id,
-          eventType: AuthEvent.EMAIL_VERIFIED,
-          mobileNumber: user.mobileNumber,
-          ipAddress: req.ip,
-        },
-      }),
-    ]);
-
-    res.json({ message: 'Email verified successfully. You can now log in.' });
-  } catch (error) {
-    console.error('Verify email error:', error);
-    res.status(500).json({ error: 'Internal server error' });
-  }
-};
-
-// ─── Resend Verification ──────────────────────────────────────────────────────
-
-export const resendVerification = async (req: Request, res: Response) => {
-  try {
-    const parsed = resendVerificationSchema.safeParse(req.body);
-    if (!parsed.success) {
-      return res.status(400).json({ error: 'Validation failed', details: parsed.error.format() });
-    }
-
-    const { identifier } = parsed.data;
-
-    const user = await prisma.user.findFirst({
-      where: { OR: [{ email: identifier }, { mobileNumber: identifier }] },
-    });
-
-    // Generic response to avoid user enumeration
-    if (!user || user.isEmailVerified) {
-      return res.json({ message: 'If the account exists and is unverified, a new code has been sent.' });
-    }
-
-    // Invalidate existing unused verification OTPs
-    await prisma.otpCode.updateMany({
-      where: {
-        userId: user.id,
-        otpType: OtpType.EMAIL_VERIFICATION,
-        isUsed: false,
-      },
-      data: { isUsed: true },
-    });
-
-    const otp = generateOtp();
-    const expiresAt = new Date(Date.now() + 15 * 60 * 1000);
-
-    await prisma.otpCode.create({
-      data: {
-        userId: user.id,
-        otpCode: otp,
-        otpType: OtpType.EMAIL_VERIFICATION,
-        expiresAt,
-      },
-    });
-
-    await sendVerificationEmail(user.email, otp);
-
-    await prisma.authLog.create({
-      data: {
-        userId: user.id,
-        eventType: AuthEvent.EMAIL_VERIFICATION_SENT,
-        mobileNumber: user.mobileNumber,
-        ipAddress: req.ip,
-        notes: 'Resend requested',
-      },
-    });
-
-    res.json({ message: 'If the account exists and is unverified, a new code has been sent.' });
-  } catch (error) {
-    console.error('Resend verification error:', error);
-    res.status(500).json({ error: 'Internal server error' });
-  }
-};
-
-// ─── Login ────────────────────────────────────────────────────────────────────
+// ─── Login & Session ─────────────────────────────────────────────────────────
 
 export const login = async (req: Request, res: Response) => {
   try {
@@ -244,17 +242,17 @@ export const login = async (req: Request, res: Response) => {
       return res.status(400).json({ error: 'Validation failed', details: parsed.error.format() });
     }
 
-    const { identifier, password } = parsed.data;
+    const { mobileNumber, password } = parsed.data;
 
-    const user = await prisma.user.findFirst({
-      where: { OR: [{ email: identifier }, { mobileNumber: identifier }] },
+    const user = await prisma.user.findUnique({
+      where: { mobileNumber },
     });
 
     if (!user) {
       await prisma.authLog.create({
         data: {
           eventType: AuthEvent.LOGIN_FAILED,
-          mobileNumber: identifier,
+          mobileNumber,
           ipAddress: req.ip,
           notes: 'User not found',
         },
@@ -262,11 +260,10 @@ export const login = async (req: Request, res: Response) => {
       return res.status(401).json({ error: 'Invalid credentials' });
     }
 
-    // Block unverified accounts
-    if (!user.isEmailVerified) {
+    if (!user.isMobileVerified) {
       return res.status(403).json({
-        error: 'Email not verified. Please verify your email before logging in.',
-        code: 'EMAIL_NOT_VERIFIED',
+        error: 'Mobile number not verified. Please verify your mobile number before logging in.',
+        code: 'MOBILE_NOT_VERIFIED',
       });
     }
 
@@ -301,7 +298,6 @@ export const login = async (req: Request, res: Response) => {
     const accessToken = signAccessToken({ userId: user.id, role: user.role });
     const refreshToken = signRefreshToken({ userId: user.id, role: user.role });
 
-    // Store hashed refresh token in DB
     const refreshExpiresAt = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000); // 7d
     await prisma.refreshToken.create({
       data: {
@@ -332,8 +328,8 @@ export const login = async (req: Request, res: Response) => {
       refreshToken,
       user: {
         id: user.id,
-        fullName: user.fullName,
-        email: user.email,
+        username: user.username,
+        mobileNumber: user.mobileNumber,
         role: user.role,
       },
     });
@@ -342,8 +338,6 @@ export const login = async (req: Request, res: Response) => {
     res.status(500).json({ error: 'Internal server error' });
   }
 };
-
-// ─── Refresh Token ────────────────────────────────────────────────────────────
 
 export const refresh = async (req: Request, res: Response) => {
   try {
@@ -354,7 +348,7 @@ export const refresh = async (req: Request, res: Response) => {
 
     const { refreshToken } = parsed.data;
 
-    // Verify JWT signature first
+    // Verify JWT signature
     const payload = verifyRefreshToken(refreshToken);
     if (!payload) {
       return res.status(401).json({ error: 'Invalid or expired refresh token' });
@@ -370,7 +364,7 @@ export const refresh = async (req: Request, res: Response) => {
       return res.status(401).json({ error: 'Refresh token has been revoked or expired' });
     }
 
-    // Rotate: revoke old, issue new refresh token
+    // Rotate tokens
     const newAccessToken = signAccessToken({ userId: payload.userId, role: payload.role });
     const newRefreshToken = signRefreshToken({ userId: payload.userId, role: payload.role });
     const newRefreshExpiresAt = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000);
@@ -406,8 +400,6 @@ export const refresh = async (req: Request, res: Response) => {
   }
 };
 
-// ─── Logout ───────────────────────────────────────────────────────────────────
-
 export const logout = async (req: Request, res: Response) => {
   try {
     const { refreshToken } = req.body;
@@ -438,25 +430,38 @@ export const logout = async (req: Request, res: Response) => {
   }
 };
 
-// ─── Request Password Reset ───────────────────────────────────────────────────
+// ─── Password Recovery ───────────────────────────────────────────────────────
 
-export const requestPasswordReset = async (req: Request, res: Response) => {
+/**
+ * Step 1: Send password reset OTP
+ */
+export const forgotPasswordSendOtp = async (req: Request, res: Response) => {
   try {
     const parsed = requestResetSchema.safeParse(req.body);
     if (!parsed.success) {
       return res.status(400).json({ error: 'Validation failed', details: parsed.error.format() });
     }
 
-    const { identifier } = parsed.data;
+    const { mobileNumber } = parsed.data;
 
-    const user = await prisma.user.findFirst({
-      where: { OR: [{ email: identifier }, { mobileNumber: identifier }] },
+    const user = await prisma.user.findUnique({
+      where: { mobileNumber },
     });
 
-    // Generic response to prevent user enumeration
+    // Return generic/safe or clear response. For password recovery, clear check is better.
     if (!user) {
-      return res.json({ message: 'If the account exists, a reset code has been sent to your email.' });
+      return res.status(404).json({ error: 'User not found with this mobile number.' });
     }
+
+    // Invalidate existing unused password reset OTPs for this user
+    await prisma.otpCode.updateMany({
+      where: {
+        userId: user.id,
+        otpType: OtpType.PASSWORD_RESET,
+        isUsed: false,
+      },
+      data: { isUsed: true },
+    });
 
     const otp = generateOtp();
     const expiresAt = new Date(Date.now() + 15 * 60 * 1000); // 15 mins
@@ -470,33 +475,34 @@ export const requestPasswordReset = async (req: Request, res: Response) => {
       },
     });
 
-    // Send password reset email
-    await sendPasswordResetEmail(user.email, otp);
+    // Send SMS
+    await sendPasswordResetSms(mobileNumber, otp);
 
-    res.json({ message: 'If the account exists, a reset code has been sent to your email.' });
+    res.json({ message: 'Verification code has been sent successfully.' });
   } catch (error) {
-    console.error('Request reset error:', error);
+    console.error('Forgot password send OTP error:', error);
     res.status(500).json({ error: 'Internal server error' });
   }
 };
 
-// ─── Reset Password ───────────────────────────────────────────────────────────
-
-export const resetPassword = async (req: Request, res: Response) => {
+/**
+ * Step 2: Verify password reset OTP
+ */
+export const forgotPasswordVerifyOtp = async (req: Request, res: Response) => {
   try {
-    const parsed = resetPasswordSchema.safeParse(req.body);
+    const parsed = verifyOtpSchema.safeParse(req.body);
     if (!parsed.success) {
       return res.status(400).json({ error: 'Validation failed', details: parsed.error.format() });
     }
 
-    const { identifier, otpCode, newPassword } = parsed.data;
+    const { mobileNumber, otpCode } = parsed.data;
 
-    const user = await prisma.user.findFirst({
-      where: { OR: [{ email: identifier }, { mobileNumber: identifier }] },
+    const user = await prisma.user.findUnique({
+      where: { mobileNumber },
     });
 
     if (!user) {
-      return res.status(400).json({ error: 'Invalid OTP or identifier' });
+      return res.status(404).json({ error: 'User not found.' });
     }
 
     const otpRecord = await prisma.otpCode.findFirst({
@@ -511,7 +517,56 @@ export const resetPassword = async (req: Request, res: Response) => {
     });
 
     if (!otpRecord) {
-      return res.status(400).json({ error: 'Invalid or expired OTP' });
+      return res.status(400).json({ error: 'Invalid or expired OTP code.' });
+    }
+
+    // Mark OTP as used (verified)
+    await prisma.otpCode.update({
+      where: { id: otpRecord.id },
+      data: { isUsed: true },
+    });
+
+    res.json({ message: 'OTP verified successfully.' });
+  } catch (error) {
+    console.error('Verify password reset OTP error:', error);
+    res.status(500).json({ error: 'Internal server error' });
+  }
+};
+
+/**
+ * Step 3: Reset password
+ */
+export const forgotPasswordReset = async (req: Request, res: Response) => {
+  try {
+    const parsed = resetPasswordSchema.safeParse(req.body);
+    if (!parsed.success) {
+      return res.status(400).json({ error: 'Validation failed', details: parsed.error.format() });
+    }
+
+    const { mobileNumber, otpCode, newPassword } = parsed.data;
+
+    const user = await prisma.user.findUnique({
+      where: { mobileNumber },
+    });
+
+    if (!user) {
+      return res.status(404).json({ error: 'User not found.' });
+    }
+
+    // Find the recently verified password reset OTP
+    const verifiedOtp = await prisma.otpCode.findFirst({
+      where: {
+        userId: user.id,
+        otpCode,
+        otpType: OtpType.PASSWORD_RESET,
+        isUsed: true,
+        createdAt: { gt: new Date(Date.now() - 15 * 60 * 1000) },
+      },
+      orderBy: { createdAt: 'desc' },
+    });
+
+    if (!verifiedOtp) {
+      return res.status(400).json({ error: 'Invalid reset attempt. Please verify OTP first.' });
     }
 
     const salt = await bcrypt.genSalt(10);
@@ -521,10 +576,6 @@ export const resetPassword = async (req: Request, res: Response) => {
       prisma.user.update({
         where: { id: user.id },
         data: { passwordHash },
-      }),
-      prisma.otpCode.update({
-        where: { id: otpRecord.id },
-        data: { isUsed: true },
       }),
       // Revoke all active refresh tokens on password reset
       prisma.refreshToken.updateMany({

@@ -30,9 +30,9 @@ export const authenticateJWT = (req: Request, res: Response, next: NextFunction)
   res.status(401).json({ error: 'Unauthorized: Invalid or missing token' });
 };
 
-// ─── Require Email Verified ───────────────────────────────────────────────────
+// ─── Require Mobile Verified ─────────────────────────────────────────────────
 
-export const requireEmailVerified = async (
+export const requireMobileVerified = async (
   req: Request,
   res: Response,
   next: NextFunction,
@@ -43,13 +43,13 @@ export const requireEmailVerified = async (
 
   const user = await prisma.user.findUnique({
     where: { id: req.user.userId },
-    select: { isEmailVerified: true },
+    select: { isMobileVerified: true },
   });
 
-  if (!user || !user.isEmailVerified) {
+  if (!user || !user.isMobileVerified) {
     return res.status(403).json({
-      error: 'Email not verified. Please verify your email to access this resource.',
-      code: 'EMAIL_NOT_VERIFIED',
+      error: 'Mobile number not verified. Please verify your mobile number to access this resource.',
+      code: 'MOBILE_NOT_VERIFIED',
     });
   }
 

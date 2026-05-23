@@ -9,13 +9,12 @@ datasource db {
 
 model User {
   id               String        @id @default(uuid())
-  fullName         String
+  username         String        @unique
   mobileNumber     String        @unique
-  email            String        @unique
   passwordHash     String
   role             Role          @default(STORE_OWNER)
   accountStatus    AccountStatus @default(ACTIVE)
-  isEmailVerified  Boolean       @default(false)
+  isMobileVerified Boolean       @default(false)
   lastLogin        DateTime?
   createdAt        DateTime      @default(now())
   updatedAt        DateTime      @updatedAt
@@ -57,15 +56,16 @@ model AuthLog {
 }
 
 model OtpCode {
-  id        String   @id @default(uuid())
-  userId    String
-  otpCode   String
-  otpType   OtpType  @default(PASSWORD_RESET)
-  isUsed    Boolean  @default(false)
-  expiresAt DateTime
-  createdAt DateTime @default(now())
+  id           String   @id @default(uuid())
+  userId       String?
+  mobileNumber String?
+  otpCode      String
+  otpType      OtpType  @default(PASSWORD_RESET)
+  isUsed       Boolean  @default(false)
+  expiresAt    DateTime
+  createdAt    DateTime @default(now())
 
-  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  user         User?    @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@map("otp_codes")
 }
@@ -109,7 +109,7 @@ enum AccountStatus {
 }
 
 enum OtpType {
-  EMAIL_VERIFICATION
+  MOBILE_VERIFICATION
   PASSWORD_RESET
 }
 
@@ -120,8 +120,8 @@ enum AuthEvent {
   LOGOUT
   PASSWORD_RESET
   DUPLICATE_DETECTED
-  EMAIL_VERIFICATION_SENT
-  EMAIL_VERIFIED
+  MOBILE_VERIFICATION_SENT
+  MOBILE_VERIFIED
   TOKEN_REFRESH
   TOKEN_REVOKED
 }

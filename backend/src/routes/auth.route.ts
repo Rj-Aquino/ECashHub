@@ -1,22 +1,23 @@
 import { Router } from 'express';
 import {
+  sendOtp,
+  verifyOtp,
   register,
   login,
-  logout,
   refresh,
-  verifyEmail,
-  resendVerification,
-  requestPasswordReset,
-  resetPassword,
+  logout,
+  forgotPasswordSendOtp,
+  forgotPasswordVerifyOtp,
+  forgotPasswordReset,
 } from '../controllers/auth.controller';
 import { authenticateJWT } from '../middlewares/auth.middleware';
 
 const router = Router();
 
 // ─── Registration & Verification ─────────────────────────────────────────────
+router.post('/send-otp', sendOtp);
+router.post('/verify-otp', verifyOtp);
 router.post('/register', register);
-router.post('/verify-email', verifyEmail);
-router.post('/resend-verification', resendVerification);
 
 // ─── Session ──────────────────────────────────────────────────────────────────
 router.post('/login', login);
@@ -24,7 +25,8 @@ router.post('/refresh', refresh);
 router.post('/logout', authenticateJWT, logout);
 
 // ─── Password Recovery ────────────────────────────────────────────────────────
-router.post('/recover/request', requestPasswordReset);
-router.post('/recover/reset', resetPassword);
+router.post('/forgot-password/send-otp', forgotPasswordSendOtp);
+router.post('/forgot-password/verify-otp', forgotPasswordVerifyOtp);
+router.post('/forgot-password/reset', forgotPasswordReset);
 
 export default router;
