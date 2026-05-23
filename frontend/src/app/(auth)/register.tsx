@@ -1,5 +1,5 @@
 import React from 'react';
-import { Text, Pressable, StyleSheet } from 'react-native';
+import { View, Text, Pressable, StyleSheet } from 'react-native';
 
 import AuthBaseLayout from '@/components/layout/AuthBaseLayout';
 import AuthTextInput from '@/components/ui/AuthTextInput';
@@ -87,6 +87,13 @@ export default function RegisterScreen() {
         errorMessage={errors.otp}
       />
 
+      {/* ── API Error ──────────────────────────────── */}
+      {errors.api ? (
+        <View style={styles.apiErrorBanner}>
+          <Text style={styles.apiErrorText}>{errors.api}</Text>
+        </View>
+      ) : null}
+
       {/* ── Next Button ───────────────────────────── */}
       <AuthButton
         title="NEXT"
@@ -121,5 +128,19 @@ const styles = StyleSheet.create({
   },
   actionButton: {
     marginTop: Space.lg,
+  },
+  apiErrorBanner: {
+    backgroundColor: 'rgba(239, 68, 68, 0.12)',
+    borderWidth: 1,
+    borderColor: 'rgba(239, 68, 68, 0.4)',
+    borderRadius: 8,
+    paddingVertical: Space.sm,
+    paddingHorizontal: Space.md,
+  },
+  apiErrorText: {
+    fontSize: FontSize.label,
+    fontWeight: FontWeight.medium,
+    color: '#EF4444',
+    textAlign: 'center' as const,
   },
 });

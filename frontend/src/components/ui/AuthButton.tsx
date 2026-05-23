@@ -45,7 +45,7 @@ export interface AuthButtonProps {
   disabled?: boolean;
 
   /** Visual variant */
-  variant?: 'primary' | 'outline';
+  variant?: 'primary' | 'outline' | 'danger';
 
   /** Additional styles for the button container */
   style?: StyleProp<ViewStyle>;
@@ -62,6 +62,32 @@ export default function AuthButton({
   const isDisabled = disabled || loading;
 
   const isPrimary = variant === 'primary';
+  const isDanger = variant === 'danger';
+
+  const getContainerStyle = () => {
+    if (isPrimary) {
+      if (isDisabled) return styles.primaryDisabled;
+      return styles.primary;
+    }
+    if (isDanger) {
+      if (isDisabled) return styles.dangerDisabled;
+      return styles.danger;
+    }
+    if (isDisabled) return styles.outlineDisabled;
+    return styles.outline;
+  };
+
+  const getPressedStyle = () => {
+    if (isPrimary) return styles.primaryPressed;
+    if (isDanger) return styles.dangerPressed;
+    return styles.outlinePressed;
+  };
+
+  const getTextStyle = () => {
+    if (isPrimary) return styles.primaryText;
+    if (isDanger) return styles.dangerText;
+    return styles.outlineText;
+  };
 
   return (
     <Pressable
@@ -71,22 +97,21 @@ export default function AuthButton({
       accessibilityLabel={title}
       style={({ pressed }) => [
         styles.base,
-        isPrimary ? styles.primary : styles.outline,
-        pressed && !isDisabled && (isPrimary ? styles.primaryPressed : styles.outlinePressed),
-        isDisabled && (isPrimary ? styles.primaryDisabled : styles.outlineDisabled),
+        getContainerStyle(),
+        pressed && !isDisabled && getPressedStyle(),
         style,
       ]}
     >
       {loading ? (
         <ActivityIndicator
           size="small"
-          color={isPrimary ? TextColors.primary : AccentColors.default}
+          color={isPrimary || isDanger ? TextColors.primary : AccentColors.default}
         />
       ) : (
         <Text
           style={[
             styles.text,
-            isPrimary ? styles.primaryText : styles.outlineText,
+            getTextStyle(),
             isDisabled && styles.disabledText,
           ]}
         >
@@ -132,6 +157,17 @@ const styles = StyleSheet.create({
     borderColor: 'rgba(34, 211, 238, 0.3)',
   },
 
+  // Danger variant
+  danger: {
+    backgroundColor: '#EF4444',
+  },
+  dangerPressed: {
+    backgroundColor: '#DC2626',
+  },
+  dangerDisabled: {
+    backgroundColor: 'rgba(239, 68, 68, 0.5)',
+  },
+
   // Text
   text: {
     fontSize: FontSize.body,
@@ -143,6 +179,9 @@ const styles = StyleSheet.create({
   },
   outlineText: {
     color: AccentColors.default,
+  },
+  dangerText: {
+    color: TextColors.primary,
   },
   disabledText: {
     opacity: 0.6,

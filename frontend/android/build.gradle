@@ -1,0 +1,74 @@
+// Top-level build file where you can add configuration options common to all sub-projects/modules.
+
+buildscript {
+  repositories {
+    google()
+    mavenCentral()
+  }
+  dependencies {
+    classpath('com.android.tools.build:gradle')
+    classpath('com.facebook.react:react-native-gradle-plugin')
+    classpath('org.jetbrains.kotlin:kotlin-gradle-plugin')
+  }
+}
+
+ext {
+    buildToolsVersion = "36.1.0"
+}
+
+allprojects {
+  repositories {
+    google()
+    mavenCentral()
+    maven { url 'https://www.jitpack.io' }
+  }
+}
+
+allprojects {
+    afterEvaluate { project ->
+        if (project.plugins.hasPlugin("com.android.library") || project.plugins.hasPlugin("com.android.application")) {
+            def androidExtension = project.extensions.findByName("android")
+            if (androidExtension != null) {
+                androidExtension.ndkVersion = "26.3.11579264"
+                if (androidExtension.externalNativeBuild?.cmake?.path != null) {
+                    if (System.getProperty("os.name").toLowerCase().contains("windows")) {
+                        // Shorten the staging directory to avoid MAX_PATH issues on Windows
+                        def stagingDir = new File(rootProject.rootDir, "../../../.cxx/${project.name}")
+                        androidExtension.externalNativeBuild.cmake.buildStagingDirectory = stagingDir
+                    }
+                    androidExtension.defaultConfig {
+                        externalNativeBuild {
+                            cmake {
+                                arguments.add("-D_LIBCPP_HAS_NO_INCOMPLETE_FORMAT=1")
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        if (project.plugins.hasPlugin("com.android.library")) {
+            project.gradle.taskGraph.whenReady {
+                def typedefDirDebug = new File(project.buildDir, "intermediates/annotations_typedef_file/debug/extractDebugAnnotations")
+                if (!typedefDirDebug.exists()) {
+                    typedefDirDebug.mkdirs()
+                }
+                def debugFile = new File(typedefDirDebug, "typedefs.txt")
+                if (!debugFile.exists()) {
+                    debugFile.createNewFile()
+                }
+
+                def typedefDirRelease = new File(project.buildDir, "intermediates/annotations_typedef_file/release/extractReleaseAnnotations")
+                if (!typedefDirRelease.exists()) {
+                    typedefDirRelease.mkdirs()
+                }
+                def releaseFile = new File(typedefDirRelease, "typedefs.txt")
+                if (!releaseFile.exists()) {
+                    releaseFile.createNewFile()
+                }
+            }
+        }
+    }
+}
+
+apply plugin: "expo-root-project"
+apply plugin: "com.facebook.react.rootproject"

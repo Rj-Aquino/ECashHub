@@ -1,0 +1,35 @@
+import { useState, useEffect } from 'react';
+import { mockApi, ReportSummary, FeeBreakdown, Timeframe } from '@/services/api';
+
+export type { Timeframe, ReportSummary, FeeBreakdown } from '@/services/api';
+
+export default function useReportData(timeframe: Timeframe) {
+  const [summary, setSummary] = useState<ReportSummary | null>(null);
+  const [breakdownData, setBreakdownData] = useState<FeeBreakdown[]>([]);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    let isMounted = true;
+    setLoading(true);
+
+    mockApi.getReportData(timeframe)
+      .then((res) => {
+        if (isMounted) {
+          setSummary(res.summary);
+          setBreakdownData(res.breakdownData);
+          setLoading(false);
+        }
+      })
+      .catch((err) => {
+        console.error('Failed to fetch report data:', err);
+        if (isMounted) setLoading(false);
+      });
+
+    return () => {
+      isMounted = false;
+    };
+  }, [timeframe]);
+
+  return { summary, breakdownData, loading };
+}
+

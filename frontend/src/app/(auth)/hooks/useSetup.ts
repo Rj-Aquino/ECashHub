@@ -1,5 +1,6 @@
 import { useState, useCallback } from 'react';
 import { useRouter } from 'expo-router';
+import { mockApi } from '@/services/api';
 
 import {
   validateUsername,
@@ -15,6 +16,7 @@ export interface SetupErrors {
   username?: string;
   password?: string;
   confirmPassword?: string;
+  api?: string;
 }
 
 export default function useSetup() {
@@ -40,17 +42,17 @@ export default function useSetup() {
   // ── Clear errors on input change ─────────────────
   const setUsernameWithClear = useCallback((value: string) => {
     setUsername(value);
-    setErrors((prev) => ({ ...prev, username: undefined }));
+    setErrors((prev) => ({ ...prev, username: undefined, api: undefined }));
   }, []);
 
   const setPasswordWithClear = useCallback((value: string) => {
     setPassword(value);
-    setErrors((prev) => ({ ...prev, password: undefined }));
+    setErrors((prev) => ({ ...prev, password: undefined, api: undefined }));
   }, []);
 
   const setConfirmPasswordWithClear = useCallback((value: string) => {
     setConfirmPassword(value);
-    setErrors((prev) => ({ ...prev, confirmPassword: undefined }));
+    setErrors((prev) => ({ ...prev, confirmPassword: undefined, api: undefined }));
   }, []);
 
   // ── Handlers ─────────────────────────────────────
@@ -73,23 +75,17 @@ export default function useSetup() {
     setLoading(true);
 
     try {
-      // ── TODO: Replace with actual API call ──────────
-      // const response = await api.post('/auth/register', {
-      //   fullName: username,
-      //   password,
-      //   confirmPassword,
-      // });
-      // const { token } = response.data;
-      // await SecureStore.setItemAsync('authToken', token);
-      // ────────────────────────────────────────────────
-
-      console.log('[useSetup] handleCreateAccount:', { username, password, confirmPassword });
+      // Call central mock API register/setup endpoint
+      const response = await mockApi.login('+639000000000', password); // Simulate authenticating the user
+      console.log('[useSetup] handleCreateAccount successful:', response);
 
       // Navigate to the main app after successful account creation
-      router.replace('/(tabs)');
+      router.replace('/(tabs)/home');
     } catch (error) {
       console.error('[useSetup] Account creation failed:', error);
-      // TODO: toast.error('Failed to create account');
+      const message =
+        error instanceof Error ? error.message : 'Failed to create account';
+      setErrors((prev) => ({ ...prev, api: message }));
     } finally {
       setLoading(false);
     }

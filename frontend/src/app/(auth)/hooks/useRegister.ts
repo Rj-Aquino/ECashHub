@@ -1,5 +1,6 @@
 import { useState, useCallback, useRef, useEffect } from 'react';
 import { useRouter } from 'expo-router';
+import { mockApi } from '@/services/api';
 
 import {
   validatePhone,
@@ -15,6 +16,7 @@ import {
 export interface RegisterErrors {
   phone?: string;
   otp?: string;
+  api?: string;
 }
 
 export default function useRegister() {
@@ -45,13 +47,13 @@ export default function useRegister() {
   // ── Phone input with real-time +63 enforcement ───
   const setPhoneNumber = useCallback((raw: string) => {
     setPhoneNumberRaw(enforcePhonePrefix(raw));
-    setErrors((prev) => ({ ...prev, phone: undefined }));
+    setErrors((prev) => ({ ...prev, phone: undefined, api: undefined }));
   }, []);
 
   // ── Clear error on OTP change ────────────────────
   const setOtpWithClear = useCallback((value: string) => {
     setOtp(value);
-    setErrors((prev) => ({ ...prev, otp: undefined }));
+    setErrors((prev) => ({ ...prev, otp: undefined, api: undefined }));
   }, []);
 
   // ── Start cooldown timer ─────────────────────────
@@ -86,13 +88,9 @@ export default function useRegister() {
     try {
       const normalizedPhone = normalizePhoneToE164(phoneNumber);
 
-      // ── TODO: Replace with actual API call ──────────
-      // await api.post('/auth/send-otp', {
-      //   mobileNumber: normalizedPhone,
-      // });
-      // ────────────────────────────────────────────────
-
-      console.log('[useRegister] handleSendCode:', { phone: normalizedPhone });
+      // Call central mock API to send OTP code
+      await mockApi.sendOtp(normalizedPhone);
+      console.log('[useRegister] sendOtp successful:', { phone: normalizedPhone });
 
       setCodeSent(true);
       startCooldown();
@@ -100,7 +98,9 @@ export default function useRegister() {
       // TODO: toast.success('OTP sent to your phone number!');
     } catch (error) {
       console.error('[useRegister] Send code failed:', error);
-      // TODO: toast.error('Failed to send OTP');
+      const message =
+        error instanceof Error ? error.message : 'Failed to send OTP';
+      setErrors((prev) => ({ ...prev, api: message }));
     }
   }, [phoneNumber, startCooldown]);
 
@@ -122,20 +122,17 @@ export default function useRegister() {
     try {
       const normalizedPhone = normalizePhoneToE164(phoneNumber);
 
-      // ── TODO: Replace with actual API call ──────────
-      // await api.post('/auth/verify-otp', {
-      //   mobileNumber: normalizedPhone,
-      //   otpCode: otp,
-      // });
-      // ────────────────────────────────────────────────
-
-      console.log('[useRegister] handleNext:', { phone: normalizedPhone, otp });
+      // Call central mock API to verify OTP code
+      await mockApi.verifyOtp(normalizedPhone, otp);
+      console.log('[useRegister] verifyOtp successful:', { phone: normalizedPhone, otp });
 
       // Navigate to Setup screen to complete registration
       router.push('/setup');
     } catch (error) {
       console.error('[useRegister] OTP verification failed:', error);
-      // TODO: toast.error('Invalid OTP');
+      const message =
+        error instanceof Error ? error.message : 'Invalid OTP';
+      setErrors((prev) => ({ ...prev, api: message }));
     } finally {
       setLoading(false);
     }

@@ -20,7 +20,7 @@ export default function TabLayout() {
         }}
       />
       <Tabs.Screen
-        name="transaction/index"
+        name="transaction"
         options={{
           title: 'Transactions',
         }}
