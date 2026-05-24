@@ -1,22 +1,39 @@
 // Top-level build file where you can add configuration options common to all sub-projects/modules.
 
 buildscript {
+  ext {
+    kotlinVersion = "2.1.20"
+    buildToolsVersion = "35.0.0"
+    compileSdkVersion = 36
+    targetSdkVersion = 35
+    minSdkVersion = 24
+    ndkVersion = "27.1.12297006"
+  }
   repositories {
     google()
     mavenCentral()
   }
   dependencies {
-    classpath('com.android.tools.build:gradle')
+    classpath('com.android.tools.build:gradle:8.11.0')
     classpath('com.facebook.react:react-native-gradle-plugin')
-    classpath('org.jetbrains.kotlin:kotlin-gradle-plugin')
+    classpath("org.jetbrains.kotlin:kotlin-gradle-plugin:$kotlinVersion")
+  }
+  configurations.all {
+    resolutionStrategy {
+      force("org.jetbrains.kotlin:kotlin-gradle-plugin:2.1.20")
+      force("org.jetbrains.kotlin:kotlin-stdlib:2.1.20")
+      force("org.jetbrains.kotlin:kotlin-stdlib-common:2.1.20")
+      force("com.android.tools.build:gradle:8.11.0")
+    }
   }
 }
 
-ext {
-    buildToolsVersion = "36.1.0"
-}
-
 allprojects {
+  configurations.all {
+    resolutionStrategy {
+      force("com.android.tools.build:gradle:8.11.0")
+    }
+  }
   repositories {
     google()
     mavenCentral()
@@ -29,10 +46,16 @@ allprojects {
         if (project.plugins.hasPlugin("com.android.library") || project.plugins.hasPlugin("com.android.application")) {
             def androidExtension = project.extensions.findByName("android")
             if (androidExtension != null) {
-                androidExtension.ndkVersion = "26.3.11579264"
+                androidExtension.compileSdkVersion = rootProject.ext.compileSdkVersion
+                androidExtension.buildToolsVersion = rootProject.ext.buildToolsVersion
+                androidExtension.defaultConfig {
+                    minSdkVersion rootProject.ext.minSdkVersion
+                    targetSdkVersion rootProject.ext.targetSdkVersion
+                }
+
+                androidExtension.ndkVersion = rootProject.ext.ndkVersion
                 if (androidExtension.externalNativeBuild?.cmake?.path != null) {
                     if (System.getProperty("os.name").toLowerCase().contains("windows")) {
-                        // Shorten the staging directory to avoid MAX_PATH issues on Windows
                         def stagingDir = new File(rootProject.rootDir, "../../../.cxx/${project.name}")
                         androidExtension.externalNativeBuild.cmake.buildStagingDirectory = stagingDir
                     }
