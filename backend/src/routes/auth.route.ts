@@ -1,4 +1,7 @@
 import { Router, Request, Response, NextFunction } from 'express';
+import prisma from '../utils/prisma';
+import { verifyPassword, hashPassword } from '../utils/hash';
+import { sendSms } from '../services/vonage.service';
 
 const router = Router();
 
@@ -19,17 +22,9 @@ function normalizePhone(raw: string): string {
   return `+63${localPart}`;
 }
 
-// ─── Hardcoded seed data ─────────────────────────────────────────────────── //
-
-type User = { mobileNumber: string; passwordHash: string };
-
-const users: User[] = [
-  { mobileNumber: '+639123456789', passwordHash: 'password123' },
-];
-
 // ─── POST /api/auth/login ─────────────────────────────────────────────────── //
 
-router.post('/login', (req: Request, res: Response, next: NextFunction) => {
+router.post('/login', async (req: Request, res: Response, next: NextFunction) => {
   try {
     const { mobileNumber, password } = req.body as {
       mobileNumber?: string;
@@ -41,13 +36,29 @@ router.post('/login', (req: Request, res: Response, next: NextFunction) => {
     }
 
     const normalizedInput = normalizePhone(mobileNumber);
-    const found = users.find(
-      (u) => normalizePhone(u.mobileNumber) === normalizedInput && u.passwordHash === password,
-    );
+    const user = await prisma.user.findUnique({
+      where: { mobileNumber: normalizedInput },
+    });
 
-    if (!found) {
+    if (!user || !verifyPassword(password, user.passwordHash)) {
       return res.status(401).json({ status: 'fail', message: 'Invalid credentials' });
     }
+
+    // Update last login
+    await prisma.user.update({
+      where: { id: user.id },
+      data: { lastLogin: new Date() },
+    });
+
+    // Create login AuthLog entry
+    await prisma.authLog.create({
+      data: {
+        userId: user.id,
+        eventType: 'LOGIN_SUCCESS',
+        mobileNumber: user.mobileNumber,
+        notes: 'Successfully logged in via mobile number and password',
+      },
+    });
 
     return res.status(200).json({
       success: true,
@@ -60,7 +71,7 @@ router.post('/login', (req: Request, res: Response, next: NextFunction) => {
 
 // ─── POST /api/auth/send-otp ──────────────────────────────────────────────── //
 
-router.post('/send-otp', (req: Request, res: Response, next: NextFunction) => {
+router.post('/send-otp', async (req: Request, res: Response, next: NextFunction) => {
   try {
     const { mobileNumber } = req.body as { mobileNumber?: string };
 
@@ -68,8 +79,39 @@ router.post('/send-otp', (req: Request, res: Response, next: NextFunction) => {
       return res.status(400).json({ status: 'fail', message: 'mobileNumber is required' });
     }
 
-    console.log(`[Auth] OTP sent to ${mobileNumber}`);
-    return res.status(200).json({ success: true });
+    const normalizedInput = normalizePhone(mobileNumber);
+    const user = await prisma.user.findUnique({
+      where: { mobileNumber: normalizedInput },
+    });
+
+    if (!user) {
+      return res.status(404).json({ status: 'fail', message: 'User not found with this mobile number' });
+    }
+
+    // Generate random 6-digit OTP code
+    const otpCode = Math.floor(100000 + Math.random() * 900000).toString();
+    const expiresAt = new Date();
+    expiresAt.setMinutes(expiresAt.getMinutes() + 5); // 5-minute validity
+
+    // Save to OtpCode table
+    await prisma.otpCode.create({
+      data: {
+        userId: user.id,
+        otpCode,
+        expiresAt,
+        isUsed: false,
+      },
+    });
+
+    // Send SMS via Vonage
+    const messageText = `ECashHub: Your verification code is ${otpCode}. Valid for 5 minutes.`;
+    const success = await sendSms(user.mobileNumber, messageText);
+
+    if (success) {
+      return res.status(200).json({ success: true, message: 'OTP sent successfully' });
+    } else {
+      return res.status(500).json({ status: 'fail', message: 'Failed to send OTP via SMS' });
+    }
   } catch (err) {
     return next(err);
   }
@@ -77,7 +119,7 @@ router.post('/send-otp', (req: Request, res: Response, next: NextFunction) => {
 
 // ─── POST /api/auth/verify-otp ────────────────────────────────────────────── //
 
-router.post('/verify-otp', (req: Request, res: Response, next: NextFunction) => {
+router.post('/verify-otp', async (req: Request, res: Response, next: NextFunction) => {
   try {
     const { mobileNumber, otpCode } = req.body as {
       mobileNumber?: string;
@@ -88,8 +130,42 @@ router.post('/verify-otp', (req: Request, res: Response, next: NextFunction) => 
       return res.status(400).json({ status: 'fail', message: 'mobileNumber and otpCode are required' });
     }
 
-    console.log(`[Auth] OTP verified for ${mobileNumber}: ${otpCode}`);
-    return res.status(200).json({ success: true });
+    const normalizedInput = normalizePhone(mobileNumber);
+    const user = await prisma.user.findUnique({
+      where: { mobileNumber: normalizedInput },
+    });
+
+    if (!user) {
+      return res.status(404).json({ status: 'fail', message: 'User not found' });
+    }
+
+    // Query active unused and non-expired OTP codes
+    const activeOtp = await prisma.otpCode.findFirst({
+      where: {
+        userId: user.id,
+        otpCode,
+        isUsed: false,
+        expiresAt: {
+          gt: new Date(),
+        },
+      },
+      orderBy: {
+        createdAt: 'desc',
+      },
+    });
+
+    if (!activeOtp) {
+      return res.status(400).json({ status: 'fail', message: 'Invalid or expired OTP code' });
+    }
+
+    // Mark the OTP as used
+    await prisma.otpCode.update({
+      where: { id: activeOtp.id },
+      data: { isUsed: true },
+    });
+
+    console.log(`[Auth] OTP verified for ${user.mobileNumber}: ${otpCode}`);
+    return res.status(200).json({ success: true, message: 'OTP verified successfully' });
   } catch (err) {
     return next(err);
   }
@@ -97,7 +173,7 @@ router.post('/verify-otp', (req: Request, res: Response, next: NextFunction) => 
 
 // ─── POST /api/auth/change-password ──────────────────────────────────────── //
 
-router.post('/change-password', (req: Request, res: Response, next: NextFunction) => {
+router.post('/change-password', async (req: Request, res: Response, next: NextFunction) => {
   try {
     const { oldPassword, newPassword } = req.body as {
       oldPassword?: string;
@@ -108,7 +184,34 @@ router.post('/change-password', (req: Request, res: Response, next: NextFunction
       return res.status(400).json({ status: 'fail', message: 'oldPassword and newPassword are required' });
     }
 
-    console.log('[Auth] Password changed');
+    // Since auth is currently session-less/simulated, we fetch the first user
+    const user = await prisma.user.findFirst({
+      where: { deletedAt: null },
+    });
+    if (!user) {
+      return res.status(404).json({ status: 'fail', message: 'User not found' });
+    }
+
+    if (!verifyPassword(oldPassword, user.passwordHash)) {
+      return res.status(400).json({ status: 'fail', message: 'Incorrect old password' });
+    }
+
+    await prisma.user.update({
+      where: { id: user.id },
+      data: { passwordHash: hashPassword(newPassword) },
+    });
+
+    // Create password change AuthLog entry
+    await prisma.authLog.create({
+      data: {
+        userId: user.id,
+        eventType: 'PASSWORD_RESET',
+        mobileNumber: user.mobileNumber,
+        notes: 'Password was updated successfully',
+      },
+    });
+
+    console.log('[Auth] Password changed in database');
     return res.status(200).json({ success: true });
   } catch (err) {
     return next(err);

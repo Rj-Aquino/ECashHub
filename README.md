@@ -9,86 +9,123 @@ ECashHub is a smart profit tracking system for sari-sari store GCash transaction
 If you are cloning this repository to run it on your local machine, follow these instructions to get everything set up smoothly.
 
 ### ⚠️ IMPORTANT: Clone Directory Restriction
-Because the project's native tooling and configuration are pre-configured to look for absolute paths in specific developer environments:
+
+Because the project's native tooling generates long intermediate C++ build paths, Windows has a hard 260-character path limit that will cause build failures if the project is nested too deeply.
+
 > [!IMPORTANT]
-> **You MUST clone this repository into the `C:/dev/` directory.**
+> **You MUST clone this repository into `C:\Dev\`.**
 > Ensure your local repository path is precisely:
 > ```text
-> C:\dev\ECashHub
+> C:\Dev\ECashHub
 > ```
-> Cloning it into any other folder or drive may cause build issues or configuration mismatch.
+> Cloning into `C:\Users\<username>\Documents\...` or any deeply nested folder **will cause C++ build failures** due to Windows path length limits.
+
+If you are on Mac or Linux, this restriction does not apply.
 
 ---
 
 ### 🛡️ Understanding `.gitignore` & Restoring Missing Files
-To maintain security and prevent bloating, certain files and directories are ignored and **not** committed to Git. Follow the steps below to restore them on your machine:
+
+To maintain security and prevent bloating, certain files and directories are ignored and **not** committed to Git. Follow the steps below to restore them on your machine.
 
 #### 1. Restore Dependencies (`node_modules`)
-Run `pnpm install` in both the `backend/` and `frontend/` folders:
-```bash
-# In the backend directory
-cd backend
-pnpm install
 
-# In the frontend directory
+**Frontend:**
+```bash
 cd frontend
+npm install
+```
+
+**Backend:**
+```bash
+cd backend
 pnpm install
 ```
 
-#### 2. Create Backend Environment Configuration (`.env`)
-The database connection string and JWT secret are excluded from Git. 
-1. Navigate to the `backend/` folder.
-2. Copy the template file:
-   ```bash
-   cp .env.example .env
-   ```
-   *(or duplicate it manually as `.env`)*
-3. Open the newly created `.env` file and customize the variables (especially your database password if running locally outside Docker).
+#### 2. Create Environment Files (`.env`)
+
+Both the frontend and backend require a `.env` file. Each folder contains a `.env.example` — create a copy named `.env` and fill in the values.
+
+**Backend** — create `backend/.env`:
+```env
+PORT=3000
+NODE_ENV=development
+DATABASE_URL="postgresql://postgres:YOUR_DB_PASSWORD@localhost:5432/ecash_db?schema=public"
+
+# JWT Secret Configuration
+JWT_SECRET=your_jwt_secret_here
+JWT_EXPIRES_IN=7d
+```
+
+**Frontend** — create `frontend/.env`:
+```env
+# ─── API ─────────────────────────────────────────────────────────────────────
+# Android Emulator  → http://10.0.2.2:3000  (host machine's localhost)
+# Physical Device   → http://192.168.x.x:3000  (your LAN IP)
+# iOS Simulator     → http://localhost:3000
+EXPO_PUBLIC_API_URL=http://10.0.2.2:3000/api
+```
+
+> ⚠️ Never commit `.env` to Git.
 
 #### 3. Setup Android Local Properties (`local.properties`)
-The path to your Android SDK is machine-specific and is excluded from Git. You must restore it so Gradle can compile the app:
-* **Option A: The Automatic Setup (Recommended)**
-  Simply launch **Android Studio**, click **Open**, and select the **`frontend/android`** directory. Android Studio will automatically locate your Android SDK installation and generate the correct `local.properties` file!
-* **Option B: Manual Setup**
-  Create a file at `frontend/android/local.properties` and add the following line, replacing `<YourUsername>` with your Windows account name:
+
+The path to your Android SDK is machine-specific and excluded from Git.
+
+- **Option A: Automatic Setup (Recommended)**
+  Launch **Android Studio**, click **Open**, and select the **`frontend/android`** directory. Android Studio will automatically detect your SDK and generate the correct `local.properties` file.
+
+- **Option B: Manual Setup**
+  Create `frontend/android/local.properties` with:
   ```properties
   sdk.dir=C\:\\Users\\<YourUsername>\\AppData\\Local\\Android\\Sdk
   ```
 
 ---
 
-### 📱 Android Device Setup (Emulator or Physical)
-To run and test the frontend application, you must have either an Android Emulator or a physical device with USB Debugging enabled.
+### 📱 Android Device Setup
 
-#### 🖥️ Option 1: Set Up an Android Emulator (via Android Studio)
-1. **Install Android Studio**: Download and install [Android Studio](https://developer.android.com/studio).
-2. **Open Device Manager**: 
-   - Launch Android Studio.
-   - On the welcome screen or in the top menu bar, open **Virtual Device Manager** (or click the phone icon).
-3. **Create a Virtual Device**:
-   - Click **Create Device**.
-   - Choose a phone definition (e.g., **Pixel 8** or **Pixel 7**) and click **Next**.
-   - Select a system image (e.g., **API Level 34** or **35**, system image `UpsideDownCake` or `VanillaIceCream`) and download it if needed by clicking the download icon.
-   - Click **Next**, keep the default settings, and click **Finish**.
-4. **Launch the Emulator**: Click the green "Play" (triangle) button next to your virtual device in the Device Manager to boot up the emulator. Keep it running while starting the app!
+#### 🖥️ Option 1: Android Emulator (via Android Studio)
 
-#### 🔌 Option 2: Set Up a Physical Android Phone (USB Debugging)
-1. **Enable Developer Options on your Phone**:
-   - Open your Android phone's **Settings**.
-   - Go to **About Phone** (or **System -> About Phone**).
-   - Scroll down to **Build number** and tap it **7 times** until you see a prompt saying *"You are now a developer!"*.
-2. **Enable USB Debugging**:
-   - Go back to **Settings -> System -> Developer Options**.
-   - Scroll down to find **USB debugging** and toggle it **ON**.
-3. **Connect Your Phone**:
-   - Connect your phone to your computer using a high-quality USB cable.
-   - A prompt will appear on your phone asking to *Allow USB debugging*. Tick **"Always allow from this computer"** and tap **Allow**.
-4. **Verify the Connection**:
-   - Open a terminal on your computer and run:
-     ```bash
-     adb devices
-     ```
-   - You should see your device listed as `device` (e.g., `YS8294829384 device`).
+1. Install [Android Studio](https://developer.android.com/studio).
+2. Open **Tools → Device Manager**.
+3. Click **Create Device** → select **Pixel 8** → select **API Level 35** → click **Finish**.
+4. Click the ▶ play button to boot the emulator. Keep it running while building.
+
+#### 🔌 Option 2: Physical Android Phone (USB Debugging)
+
+1. **Settings → About Phone** → tap **Build Number** 7 times.
+2. **Settings → Developer Options** → enable **USB Debugging**.
+3. Connect via USB and tap **Allow** on the debugging prompt.
+4. Verify with:
+   ```bash
+   adb devices
+   ```
+
+---
+
+## 🛠 Android Build Configuration
+
+This project uses a custom-tuned Gradle configuration to handle version compatibility across its native dependencies.
+
+| Tool | Version |
+|---|---|
+| Android Gradle Plugin (AGP) | 8.11.0 |
+| Kotlin | 2.1.20 |
+| compileSdk | 36 |
+| targetSdk | 35 |
+| minSdk | 24 |
+| NDK | 27.1.12297006 |
+| Gradle Wrapper | 8.14.3 |
+| Build Tools | 35.0.0 |
+
+### Required Android Studio SDK Components
+
+Install via **Android Studio → Tools → SDK Manager → SDK Tools**:
+
+- **NDK (Side by side)** version `27.1.12297006`
+- **Android SDK Build-Tools** `35.0.0`
+- **CMake** `3.22.1`
 
 ---
 
@@ -108,6 +145,7 @@ ECashHub/
 ## 🖥 Backend
 
 ### Tech Stack
+
 - **Runtime:** Node.js 20
 - **Framework:** Express
 - **Language:** TypeScript
@@ -117,24 +155,26 @@ ECashHub/
 - **Container:** Docker
 
 ### Structure
+
 ```text
 backend/
 ├── prisma/
-│   └── schema.prisma      # Database schema (Modules A & B)
+│   └── schema.prisma
 ├── src/
-│   ├── config/            # Environment and app config
-│   ├── controllers/       # Route handler logic
+│   ├── config/
+│   ├── controllers/
 │   ├── utils/
-│   │   └── prisma.ts      # Prisma singleton client
+│   │   └── prisma.ts
 │   ├── middlewares/
 │   │   └── error.middleware.ts
 │   ├── routes/
-│   │   ├── index.ts       # Main API router
+│   │   ├── index.ts
 │   │   ├── health.route.ts
 │   │   └── auth.route.ts
-│   ├── app.ts             # Express app setup
-│   └── index.ts           # Server entry point
+│   ├── app.ts
+│   └── index.ts
 ├── .env
+├── .env.example
 ├── Dockerfile
 ├── package.json
 ├── pnpm-lock.yaml
@@ -142,66 +182,50 @@ backend/
 ```
 
 ### Prerequisites
+
 - [Docker Desktop](https://www.docker.com/products/docker-desktop/)
-- [pnpm](https://pnpm.io/) (v10+) — for running Prisma CLI locally
+- [pnpm](https://pnpm.io/) (v10+)
 
 ### Setup & Running
 
-**1. Install dependencies locally** (needed for Prisma CLI)
+**1. Install dependencies**
 ```bash
 cd backend
 pnpm install
 ```
 
-**2. Start with Docker from the root**
+**2. Create your `.env`** (see [Environment Files](#2-create-environment-files-env) above)
+
+**3. Start with Docker**
 ```bash
 docker-compose up --build
 ```
 
-This spins up:
+This starts:
 - **PostgreSQL** on port `5432`
 - **Backend API** on port `3000`
 
-**3. Run database migrations** (first time or after schema changes)
+**4. Run database migrations**
 ```bash
 cd backend
 pnpm db:migrate
 ```
 
-**4. Verify it's running**
+**5. Verify**
 ```
 GET http://localhost:3000/api/health
 ```
 
-### Environment Variables
-The `.env` file in `backend/` is used for local Prisma CLI commands. Docker Compose injects variables directly into the container.
-
-Refer to the [ECashHub Environment Documentation](https://docs.google.com/document/d/1ef5p_2HHjrDSOdjd3IoGtiDPk9tGZiXdqpFe1XSQeN8/edit?tab=t.kqkumfgwszy0) for the exact keys and settings.
-
-> ⚠️ Never commit `.env` to Git.
-
 ### Useful Commands
+
 ```bash
-# Start containers
-docker-compose up
-
-# Start in background
-docker-compose up -d
-
-# Stop containers
-docker-compose down
-
-# View backend logs
-docker-compose logs -f backend
-
-# Rebuild after Dockerfile changes
-docker-compose up --build
-
-# Run migrations
-pnpm db:migrate
-
-# Open Prisma Studio (local DB browser)
-pnpm prisma:studio
+docker-compose up               # Start containers
+docker-compose up -d            # Start in background
+docker-compose down             # Stop containers
+docker-compose logs -f backend  # View backend logs
+docker-compose up --build       # Rebuild after Dockerfile changes
+pnpm db:migrate                 # Run migrations
+pnpm prisma:studio              # Open Prisma Studio
 ```
 
 ---
@@ -209,13 +233,16 @@ pnpm prisma:studio
 ## 📱 Frontend
 
 ### Tech Stack
+
 - **Framework:** Expo SDK 54 (Bare Workflow / Pre-build)
 - **Language:** TypeScript
 - **Router:** Expo Router v6 (file-based)
-- **Package Manager:** pnpm
+- **Package Manager:** npm
+- **Camera/Scanning:** react-native-vision-camera v5
 - **Styling:** React Native Stylesheets with Dark/Light mode and custom Design Tokens
 
 ### Structure
+
 ```text
 frontend/
 ├── src/
@@ -225,127 +252,116 @@ frontend/
 │   │   │   ├── transaction/
 │   │   │   ├── report/
 │   │   │   └── profile/
-│   │   ├── (auth)/        # Auth pages (login, setup, change password)
-│   │   ├── _layout.tsx    # Root layout & font loading
-│   │   └── +not-found.tsx # 404 handler
-│   ├── components/        # Reusable UI components (BaseModal, AuthButton, etc.)
-│   ├── hooks/             # Custom React hooks
-│   └── constants/         # Theme constants and design tokens (tokens.ts)
+│   │   ├── (auth)/        # Auth pages
+│   │   ├── _layout.tsx
+│   │   └── +not-found.tsx
+│   ├── components/
+│   ├── hooks/
+│   └── constants/
 ├── assets/
 ├── android/               # Pre-built native Android directory
+├── .env
+├── .env.example
 ├── app.json
 ├── package.json
-├── pnpm-lock.yaml
 └── tsconfig.json
 ```
 
 ### Prerequisites
-- [Node.js](https://nodejs.org/) (LTS)
-- [pnpm](https://pnpm.io/) (v10+)
-- [Android Studio](https://developer.android.com/studio) (for emulator and native builds)
 
----
+- [Node.js](https://nodejs.org/) (LTS v20+)
+- [Android Studio](https://developer.android.com/studio)
+- NDK 27.1.12297006 (install via Android Studio SDK Manager)
+- Android SDK Build-Tools 35.0.0
 
-## 🛠 Running & Building with Android Studio
+### Running the App
 
-We have integrated custom build system optimizations so the application compiles quickly, offline, and without remote package download issues!
-
-### 🏗️ Pre-configured Build Optimizations
-
-1. **Worklets C++ Prefab Patch**:
-   Resolved native C++ search path errors inside `react-native-vision-camera-worklets` by redirecting Gradle to Software Mansion's correct header location (`<worklets/Public/AsyncQueue.h>`).
-2. **Offline Annotation Skipping**:
-   Created custom Gradle task touch hooks in `frontend/android/build.gradle`. It automatically touches the mock annotation `typedefs.txt` outputs across all internal projects, bypassing the slow and network-requiring dependency downloads for `extractDebugAnnotations`, `extractReleaseAnnotations`, and `lint`.
-3. **Automated Offline Sync Enforcer**:
-   Added a programmatic override to `settings.gradle`:
-   ```groovy
-   startParameter.offline = true
-   startParameter.excludedTaskNames.addAll(["extractDebugAnnotations", "extractReleaseAnnotations", "lint"])
-   ```
-   This guarantees that **all** build tools (Gradle Wrapper CLI, Expo Dev CLI, or Android Studio Gradle Sync) run instantly offline with maximum performance!
-
-### 🖥️ How to Run via Android Studio
-
-Follow these steps to build, run, and debug the mobile app inside Android Studio:
-
-**1. Start the Metro Development Server**
-Start the JS bundler in your terminal from the `frontend/` directory:
+**1. Install dependencies**
 ```bash
 cd frontend
-pnpm start
+npm install
 ```
 
-**2. Open the Project in Android Studio**
-- Launch Android Studio.
-- Click **Open** or **Import Project**.
-- Browse to the project folder and select the **`frontend/android`** subdirectory (do not open the root directory).
-- Allow Android Studio to complete the initial **Gradle Sync** (which runs in optimized offline mode).
+**2. Create your `.env`** (see [Environment Files](#2-create-environment-files-env) above)
 
-**3. Run the App**
-- Connect a physical Android device (with USB debugging enabled) or start a Virtual Device (Emulator).
-- Ensure the configuration dropdown next to the green play button in the top toolbar is set to **`app`**.
-- Click the **Run** button (green arrow 🟢) or **Debug** button.
-- Android Studio compiles the APK in offline mode, installs it onto your device, and launches the app!
-- The app will automatically connect to the running Metro bundler server to fetch scripts.
-
----
-
-## 📱 Terminal Running & Scripts
-
-You can also run the application entirely from the command line:
-
+**3. Start the Expo Metro Bundler**
 ```bash
-# Install dependencies
-cd frontend
-pnpm install
-
-# Start the Expo Metro Bundler
-pnpm start
-
-# Run the app directly on the connected Android emulator/device
-pnpm android
-
-# Run the app directly on the connected iOS simulator
-pnpm ios
-
-# Run lint checks
-pnpm lint
+npx expo start
 ```
+
+**4. Run on Android** (emulator must be running first)
+```bash
+npx expo run:android
+```
+
+> ⏱️ The first build takes 20–30 minutes as it compiles all native C++ modules. Subsequent builds are much faster.
+
+### Running via Android Studio
+
+1. Start Metro: `npx expo start`
+2. Open Android Studio → **Open** → select `frontend/android`
+3. Wait for Gradle sync to complete
+4. Click the green ▶ **Run** button
 
 ### Connecting to the Backend
-When running outside Docker or accessing the backend locally:
-- **Windows**: run `ipconfig` → look for **IPv4 Address** (e.g. `192.168.x.x`)
-- **Mac/Linux**: run `ifconfig` or `ip addr`
 
-Update your frontend API configurations to point to your computer's local IP:
-```
-http://192.168.x.x:3000/api/...
-```
+Set `EXPO_PUBLIC_API_URL` in `frontend/.env` based on your setup:
+
+| Scenario | URL |
+|---|---|
+| Android Emulator | `http://10.0.2.2:3000/api` |
+| Physical Device | `http://192.168.x.x:3000/api` (your LAN IP) |
+| iOS Simulator | `http://localhost:3000/api` |
+
+Find your LAN IP with `ipconfig` (Windows) or `ifconfig` (Mac/Linux).
 
 ---
 
 ## ⚠️ Troubleshooting
 
+### Build fails with "Filename longer than 260 characters"
+
+Your project path is too long for Windows. Clone the repo to a shorter path:
+```
+C:\Dev\ECashHub
+```
+
+### Build fails with "No matching variant" or AGP version errors
+
+Clear the Gradle cache and rebuild:
+```bash
+cd frontend/android
+./gradlew --stop
+./gradlew clean --no-build-cache --no-configuration-cache --rerun-tasks
+```
+
+### Build fails with "KotlinTopLevelExtension interface/class conflict"
+
+This is a Kotlin classloader conflict. Delete the local Gradle cache and rebuild:
+```bash
+cd frontend/android
+Remove-Item -Recurse -Force .gradle   # Windows PowerShell
+./gradlew --stop
+```
+
 ### "Failed to download remote update"
-1. Ensure your phone and computer are on the same Wi-Fi network.
-2. If network routing is restricted, use tunnel mode: `pnpm start --tunnel`.
-3. Clear Metro cache and restart: `pnpm start -c`.
+
+1. Ensure phone and computer are on the same Wi-Fi.
+2. Use tunnel mode: `npx expo start --tunnel`
+3. Clear Metro cache: `npx expo start -c`
 
 ### Cleaning the Frontend
-If you hit Metro package mapping errors, perform a clean wipe:
+
 ```bash
 cd frontend
 rm -rf node_modules
-pnpm install
-pnpm start -c
+npm install
+npx expo start -c
 ```
 
 ### Docker Reset
-If the PostgreSQL or Express container runs into database/volume state issues:
-```bash
-# Stop and remove all volumes
-docker-compose down -v
 
-# Rebuild and restart the container stack
+```bash
+docker-compose down -v
 docker-compose up --build
 ```

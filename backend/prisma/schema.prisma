@@ -11,18 +11,24 @@ model User {
   id            String        @id @default(uuid())
   fullName      String
   mobileNumber  String        @unique
-  email         String        @unique
+
   passwordHash  String
   role          Role          @default(STORE_OWNER)
   accountStatus AccountStatus @default(ACTIVE)
   lastLogin     DateTime?
+  storeName     String        @default("John's E-Cash Hub")
+  plan          String        @default("Standard")
+  smsPermission String        @default("GRANTED")
   createdAt     DateTime      @default(now())
   updatedAt     DateTime      @updatedAt
+  deletedAt     DateTime?
 
   // Relations
   authLogs        AuthLog[]
   otpCodes        OtpCode[]
   smsTransactions SmsTransaction[]
+  transactions    Transaction[]
+  feeRules        FeeRule[]
 
   @@map("users")
 }
@@ -114,4 +120,43 @@ enum SmsEvent {
   DUPLICATE_DETECTED
   UNSUPPORTED_SMS
   PROCESSING_FAILED
+}
+
+model Transaction {
+  id        String          @id @default(uuid())
+  userId    String
+  name      String
+  type      TransactionType
+  amount    Float
+  fee       Float
+  hasSms    Boolean         @default(true)
+  refNo     String          @unique
+  date      DateTime        @default(now())
+  createdAt DateTime        @default(now())
+  updatedAt DateTime        @updatedAt
+  deletedAt DateTime?
+
+  user      User            @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("transactions")
+}
+
+enum TransactionType {
+  CASH_IN
+  CASH_OUT
+}
+
+model FeeRule {
+  id        String   @id @default(uuid())
+  userId    String
+  minAmount Float
+  maxAmount Float?
+  fee       Float
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  deletedAt DateTime?
+
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("fee_rules")
 }
