@@ -1,31 +1,125 @@
-import { StyleSheet } from 'react-native';
+import React, { useState } from 'react';
+import { View, Text, StyleSheet, Pressable, ActivityIndicator, ScrollView } from 'react-native';
 
-import { ThemedText, ThemedView } from '@/components/Themed';
+import AppBaseLayout from '@/components/layout/AppBaseLayout';
+import HomeHeader from './components/HomeHeader';
+import TodayProfitCard from './components/TodayProfitCard';
+import WeekSummaryRow from './components/WeekSummaryRow';
+import DailyProfitChart from './components/DailyProfitChart';
+import RecentTransactions from './components/RecentTransactions';
+import useHomeData from './hooks/useHomeData';
+import BaseModal from '@/components/ui/BaseModal';
+
+import { TextColors, AccentColors, FontSize, FontWeight, Space, BgColors } from '@/constants/tokens';
+
+// ============================================================
+// Section Header Helper
+// ============================================================
+
+interface SectionHeaderProps {
+  label: string;
+  actionLabel?: string;
+  onActionPress?: () => void;
+}
+
+function SectionHeader({ label, actionLabel, onActionPress }: SectionHeaderProps) {
+  return (
+    <View style={styles.sectionHeader}>
+      <Text style={styles.sectionLabel}>{label}</Text>
+      {actionLabel && onActionPress ? (
+        <Pressable hitSlop={10} onPress={onActionPress}>
+          <Text style={styles.actionLabel}>{actionLabel}</Text>
+        </Pressable>
+      ) : null}
+    </View>
+  );
+}
+
+// ============================================================
+// HomeScreen
+// ============================================================
 
 export default function HomeScreen() {
+  const { data, loading } = useHomeData();
+  const [isRecentModalVisible, setIsRecentModalVisible] = useState(false);
+
+  if (loading || !data) {
+    return (
+      <View style={styles.loadingContainer}>
+        <ActivityIndicator size="large" color={AccentColors.default} />
+      </View>
+    );
+  }
+
   return (
-    <ThemedView style={styles.container}>
-      <ThemedText type="title">ECashHub</ThemedText>
-      <ThemedText type="subtitle">Welcome to your new app</ThemedText>
-      <ThemedView style={styles.separator} />
-      <ThemedText>
-        This is the home screen of your clean ECashHub project.
-      </ThemedText>
-    </ThemedView>
+    <AppBaseLayout scrollable contentStyle={styles.contentStyle}>
+      <HomeHeader name={data.userName} />
+      
+      <TodayProfitCard
+        profit={data.todayProfit}
+        cashIn={data.cashIn}
+        cashOut={data.cashOut}
+        transactions={data.transactionCount}
+      />
+
+      <SectionHeader label="THIS WEEK" />
+      <WeekSummaryRow
+        fees={data.weekStats.fees}
+        transactions={data.weekStats.transactions}
+        avgPerDay={data.weekStats.avgPerDay}
+      />
+
+      <DailyProfitChart data={data.dailyProfits} />
+
+      <SectionHeader
+        label="RECENT"
+        actionLabel="See All"
+        onActionPress={() => setIsRecentModalVisible(true)}
+      />
+      <RecentTransactions transactions={data.recentTransactions} />
+
+      <BaseModal
+        visible={isRecentModalVisible}
+        onClose={() => setIsRecentModalVisible(false)}
+        title="RECENT TRANSACTIONS"
+      >
+        <ScrollView style={styles.modalScroll} showsVerticalScrollIndicator={false}>
+          <RecentTransactions transactions={data.recentTransactions} />
+        </ScrollView>
+      </BaseModal>
+    </AppBaseLayout>
   );
 }
 
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-    padding: 20,
+  contentStyle: {
+    paddingTop: 0,
+    paddingBottom: Space['4xl'], // Give extra space at bottom
   },
-  separator: {
-    marginVertical: 30,
-    height: 1,
-    width: '80%',
-    backgroundColor: '#eee',
+  loadingContainer: {
+    flex: 1,
+    backgroundColor: BgColors.primary,
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  sectionHeader: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    marginBottom: Space.sm,
+    marginTop: Space.xs,
+  },
+  sectionLabel: {
+    fontFamily: 'Bungee',
+    fontSize: FontSize.sectionHeader,
+    color: TextColors.primary,
+  },
+  actionLabel: {
+    fontSize: FontSize.label,
+    fontWeight: FontWeight.bold,
+    color: AccentColors.default,
+  },
+  modalScroll: {
+    maxHeight: 300,
   },
 });

@@ -1,5 +1,6 @@
 import { useState, useCallback } from 'react';
 import { useRouter } from 'expo-router';
+import { mockApi } from '@/services/api';
 
 import {
   validatePhone,
@@ -15,6 +16,7 @@ import {
 export interface LoginErrors {
   phone?: string;
   password?: string;
+  api?: string;  // General API / credential errors
 }
 
 export default function useLogin() {
@@ -34,13 +36,13 @@ export default function useLogin() {
   // ── Phone input with real-time +63 enforcement ───
   const setPhoneNumber = useCallback((raw: string) => {
     setPhoneNumberRaw(enforcePhonePrefix(raw));
-    setErrors((prev) => ({ ...prev, phone: undefined }));
+    setErrors((prev) => ({ ...prev, phone: undefined, api: undefined }));
   }, []);
 
   // ── Clear error on password change ───────────────
   const setPasswordWithClear = useCallback((value: string) => {
     setPassword(value);
-    setErrors((prev) => ({ ...prev, password: undefined }));
+    setErrors((prev) => ({ ...prev, password: undefined, api: undefined }));
   }, []);
 
   // ── Handlers ─────────────────────────────────────
@@ -63,22 +65,17 @@ export default function useLogin() {
     try {
       const normalizedPhone = normalizePhoneToE164(phoneNumber);
 
-      // ── TODO: Replace with actual API call ──────────
-      // const response = await api.post('/auth/login', {
-      //   mobileNumber: normalizedPhone,
-      //   password,
-      // });
-      // const { token } = response.data;
-      // await SecureStore.setItemAsync('authToken', token);
-      // ────────────────────────────────────────────────
-
-      console.log('[useLogin] handleLogin:', { phone: normalizedPhone, password });
+      // Call the centralized Mock API login endpoint
+      const response = await mockApi.login(normalizedPhone, password);
+      console.log('[useLogin] handleLogin successful:', response);
 
       // Navigate to the main app after successful login
-      router.replace('/(tabs)');
+      router.replace('/(tabs)/home');
     } catch (error) {
       console.error('[useLogin] Login failed:', error);
-      // TODO: toast.error('Invalid credentials');
+      const message =
+        error instanceof Error ? error.message : 'Something went wrong. Please try again.';
+      setErrors((prev) => ({ ...prev, api: message }));
     } finally {
       setLoading(false);
     }

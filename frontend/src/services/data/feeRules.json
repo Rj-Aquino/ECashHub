@@ -1,0 +1,20 @@
+[
+  {
+    "id": "1",
+    "minAmount": 1,
+    "maxAmount": 100,
+    "fee": 5
+  },
+  {
+    "id": "2",
+    "minAmount": 101,
+    "maxAmount": 500,
+    "fee": 10
+  },
+  {
+    "id": "3",
+    "minAmount": 501,
+    "maxAmount": null,
+    "fee": 15
+  }
+]

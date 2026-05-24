@@ -1,0 +1,20 @@
+{
+  "DAILY": {
+    "profit": 485.00,
+    "transactions": 38,
+    "cashIn": 12400.00,
+    "cashOut": -200.00
+  },
+  "WEEKLY": {
+    "profit": 3250.00,
+    "transactions": 245,
+    "cashIn": 85000.00,
+    "cashOut": -1400.00
+  },
+  "MONTHLY": {
+    "profit": 14200.00,
+    "transactions": 1120,
+    "cashIn": 320000.00,
+    "cashOut": -8500.00
+  }
+}

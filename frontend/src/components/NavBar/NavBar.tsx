@@ -68,7 +68,7 @@ interface TabConfig {
 
 const TAB_CONFIG: TabConfig[] = [
   { key: 'home/index', label: 'HOME', icon: ({ color, size }) => <Home color={color} size={size} /> },
-  { key: 'transaction/index', label: 'TRANSACTIONS', icon: ({ color, size }) => <ArrowLeftRight color={color} size={size} /> },
+  { key: 'transaction', label: 'TRANSACTIONS', icon: ({ color, size }) => <ArrowLeftRight color={color} size={size} /> },
   { key: 'scanner/index', label: '', isCenter: true, icon: () => null },
   { key: 'report/index', label: 'REPORTS', icon: ({ color, size }) => <BarChart3 color={color} size={size} /> },
   { key: 'profile/index', label: 'PROFILE', icon: ({ color, size }) => <CircleUserRound color={color} size={size} /> },

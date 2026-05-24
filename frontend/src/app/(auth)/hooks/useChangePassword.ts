@@ -1,5 +1,6 @@
 import { useState, useCallback } from 'react';
 import { useRouter } from 'expo-router';
+import { mockApi } from '@/services/api';
 
 import {
   validatePassword,
@@ -13,6 +14,7 @@ import {
 export interface ChangePasswordErrors {
   newPassword?: string;
   confirmPassword?: string;
+  api?: string;
 }
 
 export default function useChangePassword() {
@@ -37,12 +39,12 @@ export default function useChangePassword() {
   // ── Clear errors on input change ─────────────────
   const setNewPasswordWithClear = useCallback((value: string) => {
     setNewPassword(value);
-    setErrors((prev) => ({ ...prev, newPassword: undefined }));
+    setErrors((prev) => ({ ...prev, newPassword: undefined, api: undefined }));
   }, []);
 
   const setConfirmPasswordWithClear = useCallback((value: string) => {
     setConfirmPassword(value);
-    setErrors((prev) => ({ ...prev, confirmPassword: undefined }));
+    setErrors((prev) => ({ ...prev, confirmPassword: undefined, api: undefined }));
   }, []);
 
   // ── Handlers ─────────────────────────────────────
@@ -63,15 +65,9 @@ export default function useChangePassword() {
     setLoading(true);
 
     try {
-      // ── TODO: Replace with actual API call ──────────
-      // await api.post('/auth/reset-password', {
-      //   newPassword,
-      //   confirmPassword,
-      //   // resetToken should come from the forgot password flow
-      // });
-      // ────────────────────────────────────────────────
-
-      console.log('[useChangePassword] handleChangePassword:', { newPassword, confirmPassword });
+      // Call mockApi reset/change password
+      await mockApi.changePassword('mock-old-password', newPassword);
+      console.log('[useChangePassword] handleChangePassword successful:', { newPassword, confirmPassword });
 
       // TODO: toast.success('Password changed successfully!');
 
@@ -79,7 +75,9 @@ export default function useChangePassword() {
       router.replace('/login');
     } catch (error) {
       console.error('[useChangePassword] Password change failed:', error);
-      // TODO: toast.error('Failed to change password');
+      const message =
+        error instanceof Error ? error.message : 'Failed to change password';
+      setErrors((prev) => ({ ...prev, api: message }));
     } finally {
       setLoading(false);
     }

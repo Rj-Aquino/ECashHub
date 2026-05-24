@@ -1,12 +1,12 @@
 import React from 'react';
-import { StyleSheet } from 'react-native';
+import { View, Text, StyleSheet } from 'react-native';
 
 import AuthBaseLayout from '@/components/layout/AuthBaseLayout';
 import AuthTextInput from '@/components/ui/AuthTextInput';
 import AuthButton from '@/components/ui/AuthButton';
 import useSetup from './hooks/useSetup';
 
-import { Space } from '@/constants/tokens';
+import { Space, FontSize, FontWeight } from '@/constants/tokens';
 
 // ============================================================
 // Setup Screen — SETUP YOUR ACCOUNT
@@ -65,6 +65,13 @@ export default function SetupScreen() {
         errorMessage={errors.confirmPassword}
       />
 
+      {/* ── API Error ──────────────────────────────── */}
+      {errors.api ? (
+        <View style={styles.apiErrorBanner}>
+          <Text style={styles.apiErrorText}>{errors.api}</Text>
+        </View>
+      ) : null}
+
       {/* ── Create Account Button ─────────────────── */}
       <AuthButton
         title="CREATE YOUR ACCOUNT"
@@ -81,5 +88,19 @@ export default function SetupScreen() {
 const styles = StyleSheet.create({
   actionButton: {
     marginTop: Space.lg,
+  },
+  apiErrorBanner: {
+    backgroundColor: 'rgba(239, 68, 68, 0.12)',
+    borderWidth: 1,
+    borderColor: 'rgba(239, 68, 68, 0.4)',
+    borderRadius: 8,
+    paddingVertical: Space.sm,
+    paddingHorizontal: Space.md,
+  },
+  apiErrorText: {
+    fontSize: FontSize.label,
+    fontWeight: FontWeight.medium,
+    color: '#EF4444',
+    textAlign: 'center' as const,
   },
 });
