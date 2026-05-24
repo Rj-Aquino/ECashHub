@@ -1,0 +1,152 @@
+[
+  {
+    "id": "fb-0",
+    "range": "₱ 1 - ₱100",
+    "minAmount": 1,
+    "maxAmount": 100,
+    "count": 10,
+    "feeCollected": 50,
+    "percentage": 6.7,
+    "color": "#10B981"
+  },
+  {
+    "id": "fb-1",
+    "range": "₱ 1 - ₱100",
+    "minAmount": 1,
+    "maxAmount": 100,
+    "count": 13,
+    "feeCollected": 130,
+    "percentage": 6.7,
+    "color": "#06B6D4"
+  },
+  {
+    "id": "fb-2",
+    "range": "₱ 1 - ₱100",
+    "minAmount": 1,
+    "maxAmount": 100,
+    "count": 16,
+    "feeCollected": 80,
+    "percentage": 6.7,
+    "color": "#F59E0B"
+  },
+  {
+    "id": "fb-3",
+    "range": "₱ 1 - ₱100",
+    "minAmount": 1,
+    "maxAmount": 100,
+    "count": 19,
+    "feeCollected": 190,
+    "percentage": 6.7,
+    "color": "#EF4444"
+  },
+  {
+    "id": "fb-4",
+    "range": "₱ 1 - ₱100",
+    "minAmount": 1,
+    "maxAmount": 100,
+    "count": 22,
+    "feeCollected": 110,
+    "percentage": 6.7,
+    "color": "#8B5CF6"
+  },
+  {
+    "id": "fb-5",
+    "range": "₱ 101 - ₱500",
+    "minAmount": 101,
+    "maxAmount": 500,
+    "count": 25,
+    "feeCollected": 250,
+    "percentage": 6.7,
+    "color": "#10B981"
+  },
+  {
+    "id": "fb-6",
+    "range": "₱ 101 - ₱500",
+    "minAmount": 101,
+    "maxAmount": 500,
+    "count": 28,
+    "feeCollected": 140,
+    "percentage": 6.7,
+    "color": "#06B6D4"
+  },
+  {
+    "id": "fb-7",
+    "range": "₱ 101 - ₱500",
+    "minAmount": 101,
+    "maxAmount": 500,
+    "count": 31,
+    "feeCollected": 310,
+    "percentage": 6.7,
+    "color": "#F59E0B"
+  },
+  {
+    "id": "fb-8",
+    "range": "₱ 101 - ₱500",
+    "minAmount": 101,
+    "maxAmount": 500,
+    "count": 34,
+    "feeCollected": 170,
+    "percentage": 6.7,
+    "color": "#EF4444"
+  },
+  {
+    "id": "fb-9",
+    "range": "₱ 101 - ₱500",
+    "minAmount": 101,
+    "maxAmount": 500,
+    "count": 37,
+    "feeCollected": 370,
+    "percentage": 6.7,
+    "color": "#8B5CF6"
+  },
+  {
+    "id": "fb-10",
+    "range": "₱ 500+",
+    "minAmount": 501,
+    "maxAmount": null,
+    "count": 40,
+    "feeCollected": 200,
+    "percentage": 6.7,
+    "color": "#10B981"
+  },
+  {
+    "id": "fb-11",
+    "range": "₱ 500+",
+    "minAmount": 501,
+    "maxAmount": null,
+    "count": 43,
+    "feeCollected": 430,
+    "percentage": 6.7,
+    "color": "#06B6D4"
+  },
+  {
+    "id": "fb-12",
+    "range": "₱ 500+",
+    "minAmount": 501,
+    "maxAmount": null,
+    "count": 46,
+    "feeCollected": 230,
+    "percentage": 6.7,
+    "color": "#F59E0B"
+  },
+  {
+    "id": "fb-13",
+    "range": "₱ 500+",
+    "minAmount": 501,
+    "maxAmount": null,
+    "count": 49,
+    "feeCollected": 490,
+    "percentage": 6.7,
+    "color": "#EF4444"
+  },
+  {
+    "id": "fb-14",
+    "range": "₱ 500+",
+    "minAmount": 501,
+    "maxAmount": null,
+    "count": 52,
+    "feeCollected": 260,
+    "percentage": 6.7,
+    "color": "#8B5CF6"
+  }
+]

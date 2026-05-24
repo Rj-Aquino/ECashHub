@@ -1,0 +1,33 @@
+import { useState, useEffect } from 'react';
+import { mockApi, HomeData } from '@/services/api';
+
+export type { Transaction, HomeData } from '@/services/api';
+
+export default function useHomeData() {
+  const [data, setData] = useState<HomeData | null>(null);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    let isMounted = true;
+    setLoading(true);
+
+    mockApi.getHomeSummary()
+      .then((res) => {
+        if (isMounted) {
+          setData(res);
+          setLoading(false);
+        }
+      })
+      .catch((err) => {
+        console.error('Failed to fetch home data:', err);
+        if (isMounted) setLoading(false);
+      });
+
+    return () => {
+      isMounted = false;
+    };
+  }, []);
+
+  return { data, loading };
+}
+

@@ -4,6 +4,131 @@ ECashHub is a smart profit tracking system for sari-sari store GCash transaction
 
 ---
 
+## 🚀 Sharing & GitHub Onboarding Guide
+
+If you are cloning this repository to run it on your local machine, follow these instructions to get everything set up smoothly.
+
+### ⚠️ IMPORTANT: Clone Directory Restriction
+
+Because the project's native tooling generates long intermediate C++ build paths, Windows has a hard 260-character path limit that will cause build failures if the project is nested too deeply.
+
+> [!IMPORTANT]
+> **You MUST clone this repository into `C:\Dev\`.**
+> Ensure your local repository path is precisely:
+> ```text
+> C:\Dev\ECashHub
+> ```
+> Cloning into `C:\Users\<username>\Documents\...` or any deeply nested folder **will cause C++ build failures** due to Windows path length limits.
+
+If you are on Mac or Linux, this restriction does not apply.
+
+---
+
+### 🛡️ Understanding `.gitignore` & Restoring Missing Files
+
+To maintain security and prevent bloating, certain files and directories are ignored and **not** committed to Git. Follow the steps below to restore them on your machine.
+
+#### 1. Restore Dependencies (`node_modules`)
+
+**Frontend:**
+```bash
+cd frontend
+npm install
+```
+
+**Backend:**
+```bash
+cd backend
+pnpm install
+```
+
+#### 2. Create Environment Files (`.env`)
+
+Both the frontend and backend require a `.env` file. Each folder contains a `.env.example` — create a copy named `.env` and fill in the values.
+
+**Backend** — create `backend/.env`:
+```env
+PORT=3000
+NODE_ENV=development
+DATABASE_URL="postgresql://postgres:YOUR_DB_PASSWORD@localhost:5432/ecash_db?schema=public"
+
+# JWT Secret Configuration
+JWT_SECRET=your_jwt_secret_here
+JWT_EXPIRES_IN=7d
+```
+
+**Frontend** — create `frontend/.env`:
+```env
+# ─── API ─────────────────────────────────────────────────────────────────────
+# Android Emulator  → http://10.0.2.2:3000  (host machine's localhost)
+# Physical Device   → http://192.168.x.x:3000  (your LAN IP)
+# iOS Simulator     → http://localhost:3000
+EXPO_PUBLIC_API_URL=http://10.0.2.2:3000/api
+```
+
+> ⚠️ Never commit `.env` to Git.
+
+#### 3. Setup Android Local Properties (`local.properties`)
+
+The path to your Android SDK is machine-specific and excluded from Git.
+
+- **Option A: Automatic Setup (Recommended)**
+  Launch **Android Studio**, click **Open**, and select the **`frontend/android`** directory. Android Studio will automatically detect your SDK and generate the correct `local.properties` file.
+
+- **Option B: Manual Setup**
+  Create `frontend/android/local.properties` with:
+  ```properties
+  sdk.dir=C\:\\Users\\<YourUsername>\\AppData\\Local\\Android\\Sdk
+  ```
+
+---
+
+### 📱 Android Device Setup
+
+#### 🖥️ Option 1: Android Emulator (via Android Studio)
+
+1. Install [Android Studio](https://developer.android.com/studio).
+2. Open **Tools → Device Manager**.
+3. Click **Create Device** → select **Pixel 8** → select **API Level 35** → click **Finish**.
+4. Click the ▶ play button to boot the emulator. Keep it running while building.
+
+#### 🔌 Option 2: Physical Android Phone (USB Debugging)
+
+1. **Settings → About Phone** → tap **Build Number** 7 times.
+2. **Settings → Developer Options** → enable **USB Debugging**.
+3. Connect via USB and tap **Allow** on the debugging prompt.
+4. Verify with:
+   ```bash
+   adb devices
+   ```
+
+---
+
+## 🛠 Android Build Configuration
+
+This project uses a custom-tuned Gradle configuration to handle version compatibility across its native dependencies.
+
+| Tool | Version |
+|---|---|
+| Android Gradle Plugin (AGP) | 8.11.0 |
+| Kotlin | 2.1.20 |
+| compileSdk | 36 |
+| targetSdk | 35 |
+| minSdk | 24 |
+| NDK | 27.1.12297006 |
+| Gradle Wrapper | 8.14.3 |
+| Build Tools | 35.0.0 |
+
+### Required Android Studio SDK Components
+
+Install via **Android Studio → Tools → SDK Manager → SDK Tools**:
+
+- **NDK (Side by side)** version `27.1.12297006`
+- **Android SDK Build-Tools** `35.0.0`
+- **CMake** `3.22.1`
+
+---
+
 ## 📁 Repository Structure
 
 ```text
@@ -20,6 +145,7 @@ ECashHub/
 ## 🖥 Backend
 
 ### Tech Stack
+
 - **Runtime:** Node.js 20
 - **Framework:** Express
 - **Language:** TypeScript
@@ -29,24 +155,26 @@ ECashHub/
 - **Container:** Docker
 
 ### Structure
+
 ```text
 backend/
 ├── prisma/
-│   └── schema.prisma      # Database schema (Modules A & B)
+│   └── schema.prisma
 ├── src/
-│   ├── config/            # Environment and app config
-│   ├── controllers/       # Route handler logic
+│   ├── config/
+│   ├── controllers/
 │   ├── utils/
-│   │   └── prisma.ts      # Prisma singleton client
+│   │   └── prisma.ts
 │   ├── middlewares/
 │   │   └── error.middleware.ts
 │   ├── routes/
-│   │   ├── index.ts       # Main API router
+│   │   ├── index.ts
 │   │   ├── health.route.ts
 │   │   └── auth.route.ts
-│   ├── app.ts             # Express app setup
-│   └── index.ts           # Server entry point
+│   ├── app.ts
+│   └── index.ts
 ├── .env
+├── .env.example
 ├── Dockerfile
 ├── package.json
 ├── pnpm-lock.yaml
@@ -54,167 +182,186 @@ backend/
 ```
 
 ### Prerequisites
+
 - [Docker Desktop](https://www.docker.com/products/docker-desktop/)
-- [pnpm](https://pnpm.io/) (v10+) — for running Prisma CLI locally
+- [pnpm](https://pnpm.io/) (v10+)
 
 ### Setup & Running
 
-**1. Install dependencies locally** (needed for Prisma CLI)
+**1. Install dependencies**
 ```bash
 cd backend
 pnpm install
 ```
 
-**2. Start with Docker from the root**
+**2. Create your `.env`** (see [Environment Files](#2-create-environment-files-env) above)
+
+**3. Start with Docker**
 ```bash
-cd ..
 docker-compose up --build
 ```
 
-This spins up:
+This starts:
 - **PostgreSQL** on port `5432`
 - **Backend API** on port `3000`
 
-**3. Run database migrations** (first time or after schema changes)
+**4. Run database migrations**
 ```bash
 cd backend
 pnpm db:migrate
 ```
 
-**4. Verify it's running**
+**5. Verify**
 ```
 GET http://localhost:3000/api/health
 ```
 
-### Environment Variables
-The `.env` file in `backend/` is used for local Prisma CLI commands. Docker Compose injects variables directly into the container.
-
-```dotenv
-https://docs.google.com/document/d/1ef5p_2HHjrDSOdjd3IoGtiDPk9tGZiXdqpFe1XSQeN8/edit?tab=t.kqkumfgwszy0
-```
-
-> ⚠️ Never commit `.env` to Git.
-
 ### Useful Commands
+
 ```bash
-# Start containers
-docker-compose up
-
-# Start in background
-docker-compose up -d
-
-# Stop containers
-docker-compose down
-
-# View backend logs
-docker-compose logs -f backend
-
-# Rebuild after Dockerfile changes
-docker-compose up --build
-
-# Run migrations
-pnpm db:migrate
-
-# Open Prisma Studio (local DB browser)
-pnpm prisma:studio
+docker-compose up               # Start containers
+docker-compose up -d            # Start in background
+docker-compose down             # Stop containers
+docker-compose logs -f backend  # View backend logs
+docker-compose up --build       # Rebuild after Dockerfile changes
+pnpm db:migrate                 # Run migrations
+pnpm prisma:studio              # Open Prisma Studio
 ```
-
-### API Endpoints
-
-| Method | Endpoint | Description |
-|--------|----------|-------------|
-| GET | `/api/health` | Health check |
 
 ---
 
 ## 📱 Frontend
 
 ### Tech Stack
-- **Framework:** Expo SDK 54
+
+- **Framework:** Expo SDK 54 (Bare Workflow / Pre-build)
 - **Language:** TypeScript
 - **Router:** Expo Router v6 (file-based)
-- **Package Manager:** pnpm
-- **Styling:** React Native Stylesheets with Dark/Light mode
+- **Package Manager:** npm
+- **Camera/Scanning:** react-native-vision-camera v5
+- **Styling:** React Native Stylesheets with Dark/Light mode and custom Design Tokens
 
 ### Structure
+
 ```text
 frontend/
 ├── src/
 │   ├── app/               # Expo Router pages
-│   │   ├── (tabs)/        # Main tab navigation
-│   │   ├── _layout.tsx    # Root layout & font loading
-│   │   └── +not-found.tsx # 404 handler
-│   ├── components/        # Shared UI components
-│   │   └── Themed.tsx     # Base components for theme support
-│   ├── hooks/             # Custom React hooks
-│   │   └── use-color-scheme.ts
-│   └── constants/         # Theme constants and global styles
+│   │   ├── (tabs)/        # Main bottom tab navigation
+│   │   │   ├── home/
+│   │   │   ├── transaction/
+│   │   │   ├── report/
+│   │   │   └── profile/
+│   │   ├── (auth)/        # Auth pages
+│   │   ├── _layout.tsx
+│   │   └── +not-found.tsx
+│   ├── components/
+│   ├── hooks/
+│   └── constants/
 ├── assets/
+├── android/               # Pre-built native Android directory
+├── .env
+├── .env.example
 ├── app.json
 ├── package.json
-├── pnpm-lock.yaml
 └── tsconfig.json
 ```
 
 ### Prerequisites
-- [Node.js](https://nodejs.org/) (LTS)
-- [pnpm](https://pnpm.io/) (v10+)
-- [Expo Go](https://expo.dev/go) app on your Android/iOS device
 
-### Setup & Running
+- [Node.js](https://nodejs.org/) (LTS v20+)
+- [Android Studio](https://developer.android.com/studio)
+- NDK 27.1.12297006 (install via Android Studio SDK Manager)
+- Android SDK Build-Tools 35.0.0
+
+### Running the App
 
 **1. Install dependencies**
 ```bash
 cd frontend
-pnpm install
+npm install
 ```
 
-**2. Start the development server**
+**2. Create your `.env`** (see [Environment Files](#2-create-environment-files-env) above)
+
+**3. Start the Expo Metro Bundler**
 ```bash
-pnpm expo start --tunnel
+npx expo start
 ```
 
-> Using `--tunnel` is recommended to bypass local network/firewall issues, especially on Android.
-
-**3. Connecting to the backend**
-
-When running outside Docker, use your machine's local IP instead of `localhost`:
-- Windows: run `ipconfig` → look for **IPv4 Address**
-- Mac/Linux: run `ifconfig` or `ip addr`
-
-```
-http://192.168.x.x:3000/api/...
-```
-
-### Scripts
+**4. Run on Android** (emulator must be running first)
 ```bash
-pnpm start          # Start Expo server
-pnpm expo start --tunnel  # Start with tunnel (recommended)
-pnpm android        # Open on Android emulator
-pnpm ios            # Open on iOS simulator
-pnpm lint           # Run linting checks
+npx expo run:android
 ```
+
+> ⏱️ The first build takes 20–30 minutes as it compiles all native C++ modules. Subsequent builds are much faster.
+
+### Running via Android Studio
+
+1. Start Metro: `npx expo start`
+2. Open Android Studio → **Open** → select `frontend/android`
+3. Wait for Gradle sync to complete
+4. Click the green ▶ **Run** button
+
+### Connecting to the Backend
+
+Set `EXPO_PUBLIC_API_URL` in `frontend/.env` based on your setup:
+
+| Scenario | URL |
+|---|---|
+| Android Emulator | `http://10.0.2.2:3000/api` |
+| Physical Device | `http://192.168.x.x:3000/api` (your LAN IP) |
+| iOS Simulator | `http://localhost:3000/api` |
+
+Find your LAN IP with `ipconfig` (Windows) or `ifconfig` (Mac/Linux).
 
 ---
 
 ## ⚠️ Troubleshooting
 
-### "Failed to download remote update"
-1. Ensure your phone and computer are on the same Wi-Fi
-2. Use tunnel mode: `pnpm expo start --tunnel`
-3. Clear Metro cache: `pnpm expo start -c`
-4. Check SDK version matches — project uses **SDK 54**
+### Build fails with "Filename longer than 260 characters"
 
-### Cleaning the frontend
-```bash
-rm -rf node_modules
-pnpm install
-pnpm expo start -c
+Your project path is too long for Windows. Clone the repo to a shorter path:
+```
+C:\Dev\ECashHub
 ```
 
-### Docker issues
+### Build fails with "No matching variant" or AGP version errors
+
+Clear the Gradle cache and rebuild:
 ```bash
-# Full reset (removes volumes and containers)
+cd frontend/android
+./gradlew --stop
+./gradlew clean --no-build-cache --no-configuration-cache --rerun-tasks
+```
+
+### Build fails with "KotlinTopLevelExtension interface/class conflict"
+
+This is a Kotlin classloader conflict. Delete the local Gradle cache and rebuild:
+```bash
+cd frontend/android
+Remove-Item -Recurse -Force .gradle   # Windows PowerShell
+./gradlew --stop
+```
+
+### "Failed to download remote update"
+
+1. Ensure phone and computer are on the same Wi-Fi.
+2. Use tunnel mode: `npx expo start --tunnel`
+3. Clear Metro cache: `npx expo start -c`
+
+### Cleaning the Frontend
+
+```bash
+cd frontend
+rm -rf node_modules
+npm install
+npx expo start -c
+```
+
+### Docker Reset
+
+```bash
 docker-compose down -v
 docker-compose up --build
 ```

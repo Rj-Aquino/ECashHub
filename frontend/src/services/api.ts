@@ -1,0 +1,223 @@
+/**
+ * ECashHub — Backend API Service
+ *
+ * Replaces the in-memory mock API with real HTTP calls to the Express backend.
+ * The exported `api` object preserves the exact same function signatures so that
+ * no screen components need to change.
+ *
+ * BASE_URL uses 10.0.2.2 so Android emulators can reach the host machine's
+ * Docker-exposed port 3000. Adjust to a LAN IP for physical device testing.
+ */
+
+// ─── TYPES & INTERFACES ─────────────────────────────────────────────────── //
+
+export type TransactionType = 'Cash In' | 'Cash Out';
+
+export interface Transaction {
+  id: string;
+  name: string;
+  type: TransactionType;
+  time: string;
+  amount: number;
+  fee: number;
+  hasSms: boolean;
+}
+
+export interface DetailedTransaction extends Transaction {
+  date: string;
+  refNo: string;
+}
+
+export interface HomeData {
+  userName: string;
+  todayProfit: number;
+  cashIn: number;
+  cashOut: number;
+  transactionCount: number;
+  weekStats: {
+    fees: number;
+    transactions: number;
+    avgPerDay: number;
+  };
+  dailyProfits: number[]; // M, T, W, TH, F, S, S
+  recentTransactions: Transaction[];
+}
+
+export type Timeframe = 'DAILY' | 'WEEKLY' | 'MONTHLY';
+
+export interface ReportSummary {
+  profit: number;
+  transactions: number;
+  cashIn: number;
+  cashOut: number;
+}
+
+export interface FeeBreakdown {
+  id: string;
+  range: string;
+  minAmount: number;
+  maxAmount: number | null;
+  count: number;
+  feeCollected: number;
+  percentage: number;
+  color: string;
+}
+
+export interface ProfileData {
+  name: string;
+  plan: string;
+  totalProfit: number;
+  transactions: number;
+  memberSince: string;
+  storeName: string;
+  smsPermission: 'GRANTED' | 'DENIED';
+}
+
+export interface FeeRule {
+  id: string;
+  minAmount: number;
+  maxAmount: number | null;
+  fee: number;
+}
+
+// ─── CONFIG ──────────────────────────────────────────────────────────────── //
+
+/**
+ * Reads from EXPO_PUBLIC_API_URL defined in frontend/.env
+ * Android Emulator  → http://10.0.2.2:3000/api
+ * Physical device   → http://<LAN-IP>:3000/api
+ * iOS Simulator     → http://localhost:3000/api
+ */
+const BASE_URL = process.env.EXPO_PUBLIC_API_URL ?? 'http://10.0.2.2:3000/api';
+
+// ─── HTTP HELPERS ─────────────────────────────────────────────────────────── //
+
+async function get<T>(path: string): Promise<T> {
+  console.log(`[API] GET ${BASE_URL}${path}`);
+  const res = await fetch(`${BASE_URL}${path}`);
+  if (!res.ok) {
+    const body = await res.json().catch(() => ({}));
+    throw new Error((body as any).message ?? `Request failed: ${res.status}`);
+  }
+  return res.json() as Promise<T>;
+}
+
+async function post<T>(path: string, body: unknown): Promise<T> {
+  console.log(`[API] POST ${BASE_URL}${path}`, body);
+  const res = await fetch(`${BASE_URL}${path}`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(body),
+  });
+  if (!res.ok) {
+    const b = await res.json().catch(() => ({}));
+    throw new Error((b as any).message ?? `Request failed: ${res.status}`);
+  }
+  return res.json() as Promise<T>;
+}
+
+async function put<T>(path: string, body: unknown): Promise<T> {
+  console.log(`[API] PUT ${BASE_URL}${path}`, body);
+  const res = await fetch(`${BASE_URL}${path}`, {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(body),
+  });
+  if (!res.ok) {
+    const b = await res.json().catch(() => ({}));
+    throw new Error((b as any).message ?? `Request failed: ${res.status}`);
+  }
+  return res.json() as Promise<T>;
+}
+
+async function patch<T>(path: string, body: unknown): Promise<T> {
+  console.log(`[API] PATCH ${BASE_URL}${path}`, body);
+  const res = await fetch(`${BASE_URL}${path}`, {
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(body),
+  });
+  if (!res.ok) {
+    const b = await res.json().catch(() => ({}));
+    throw new Error((b as any).message ?? `Request failed: ${res.status}`);
+  }
+  return res.json() as Promise<T>;
+}
+
+async function del<T>(path: string): Promise<T> {
+  console.log(`[API] DELETE ${BASE_URL}${path}`);
+  const res = await fetch(`${BASE_URL}${path}`, { method: 'DELETE' });
+  if (!res.ok) {
+    const b = await res.json().catch(() => ({}));
+    throw new Error((b as any).message ?? `Request failed: ${res.status}`);
+  }
+  return res.json() as Promise<T>;
+}
+
+// ─── API SERVICE ──────────────────────────────────────────────────────────── //
+
+export const api = {
+  // ── Auth Endpoints ──
+
+  login: (mobileNumber: string, password: string): Promise<{ success: boolean; token: string }> =>
+    post('/auth/login', { mobileNumber, password }),
+
+  sendOtp: (mobileNumber: string): Promise<{ success: boolean }> =>
+    post('/auth/send-otp', { mobileNumber }),
+
+  verifyOtp: (mobileNumber: string, otpCode: string): Promise<{ success: boolean }> =>
+    post('/auth/verify-otp', { mobileNumber, otpCode }),
+
+  changePassword: (oldPass: string, newPass: string): Promise<{ success: boolean }> =>
+    post('/auth/change-password', { oldPassword: oldPass, newPassword: newPass }),
+
+  // ── Profile Endpoints ──
+
+  getProfileData: (): Promise<ProfileData> =>
+    get('/profile'),
+
+  updateProfilePermission: (granted: 'GRANTED' | 'DENIED'): Promise<ProfileData> =>
+    patch('/profile/permission', { smsPermission: granted }),
+
+  // ── Fee Rules Endpoints (CRUD) ──
+
+  getFeeRules: (): Promise<FeeRule[]> =>
+    get('/fee-rules'),
+
+  addFeeRule: (rule: Omit<FeeRule, 'id'>): Promise<FeeRule> =>
+    post('/fee-rules', rule),
+
+  editFeeRule: (id: string, updated: Omit<FeeRule, 'id'>): Promise<FeeRule> =>
+    put(`/fee-rules/${id}`, updated),
+
+  deleteFeeRule: (id: string): Promise<{ success: boolean }> =>
+    del(`/fee-rules/${id}`),
+
+  // ── Transactions Endpoints ──
+
+  getTransactions: (): Promise<DetailedTransaction[]> =>
+    get('/transactions'),
+
+  addTransaction: (
+    txn: Omit<DetailedTransaction, 'id' | 'date' | 'time' | 'hasSms'>,
+  ): Promise<DetailedTransaction> =>
+    post('/transactions', txn),
+
+  // ── Report Endpoints ──
+
+  getReportData: (
+    timeframe: Timeframe,
+  ): Promise<{ summary: ReportSummary; breakdownData: FeeBreakdown[] }> =>
+    get(`/reports?timeframe=${timeframe}`),
+
+  // ── Home Summary Endpoints ──
+
+  getHomeSummary: (): Promise<HomeData> =>
+    get('/home'),
+};
+
+/**
+ * @deprecated Use `api` instead. Kept as an alias so any lingering
+ * references to `mockApi` continue to compile without changes.
+ */
+export const mockApi = api;
