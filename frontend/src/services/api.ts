@@ -1,9 +1,12 @@
 /**
- * ECashHub — Centralized Mock API Service
- * 
- * Exposes asynchronously simulated endpoints wrapping hardcoded and in-memory dynamic state.
- * Allows the React Native frontend pages to simulate authentic HTTP calls, mutations,
- * and data interactions before full backend integration.
+ * ECashHub — Backend API Service
+ *
+ * Replaces the in-memory mock API with real HTTP calls to the Express backend.
+ * The exported `api` object preserves the exact same function signatures so that
+ * no screen components need to change.
+ *
+ * BASE_URL uses 10.0.2.2 so Android emulators can reach the host machine's
+ * Docker-exposed port 3000. Adjust to a LAN IP for physical device testing.
  */
 
 // ─── TYPES & INTERFACES ─────────────────────────────────────────────────── //
@@ -73,250 +76,148 @@ export interface ProfileData {
 export interface FeeRule {
   id: string;
   minAmount: number;
-  maxAmount: number | null; // null represents "and above"
+  maxAmount: number | null;
   fee: number;
 }
 
-// ─── UTILS ───────────────────────────────────────────────────────────────── //
+// ─── CONFIG ──────────────────────────────────────────────────────────────── //
 
-// Helper to simulate a network delay
-const delay = <T>(data: T, ms = 400): Promise<T> => {
-  return new Promise((resolve) => setTimeout(() => resolve(data), ms));
-};
-
-/*
- * Import mock data from JSON files. These files serve as the source of truth for the mock API.
- * We make shallow copies so that runtime mutations (e.g., adding a transaction) affect the in‑memory state
- * without mutating the imported JSON modules directly (which are read‑only).
+/**
+ * Reads from EXPO_PUBLIC_API_URL defined in frontend/.env
+ * Android Emulator  → http://10.0.2.2:3000/api
+ * Physical device   → http://<LAN-IP>:3000/api
+ * iOS Simulator     → http://localhost:3000/api
  */
-import userProfileSeed from '@/services/data/userProfile.json';
-import feeRulesSeed from '@/services/data/feeRules.json';
-import transactionsSeed from '@/services/data/transactions.json';
-import reportSummariesSeed from '@/services/data/reportSummaries.json';
-import usersSeed from '@/services/data/users.json';
+const BASE_URL = process.env.EXPO_PUBLIC_API_URL ?? 'http://10.0.2.2:3000/api';
 
-// Mutable in‑memory copies of the seeded data
-let userProfile: ProfileData = { ...userProfileSeed } as ProfileData;
-let feeRules: FeeRule[] = [...feeRulesSeed];
-let transactions: DetailedTransaction[] = [...transactionsSeed] as DetailedTransaction[];
-const reportSummaries: Record<Timeframe, ReportSummary> = { ...reportSummariesSeed };
+// ─── HTTP HELPERS ─────────────────────────────────────────────────────────── //
 
-// User data for auth
-type User = {
-  mobileNumber: string;
-  passwordHash: string;
-};
-let users: User[] = [...usersSeed];
-
-// ─── INITIAL HARDCODED SEEDS ─────────────────────────────────────────────── //
-
-
-
-
-
-// Seeding 15 fee breakdown items for rich layout and paging display
-const mockColors = ['#10B981', '#06B6D4', '#F59E0B', '#EF4444', '#8B5CF6'];
-const feeBreakdownList: FeeBreakdown[] = Array.from({ length: 15 }).map((_, i) => {
-  let minAmount = 1;
-  let maxAmount: number | null = 100;
-  let range = '₱ 1 - ₱100';
-
-  if (i >= 5 && i < 10) {
-    minAmount = 101;
-    maxAmount = 500;
-    range = '₱ 101 - ₱500';
-  } else if (i >= 10) {
-    minAmount = 501;
-    maxAmount = null;
-    range = '₱ 500+';
+async function get<T>(path: string): Promise<T> {
+  console.log(`[API] GET ${BASE_URL}${path}`);
+  const res = await fetch(`${BASE_URL}${path}`);
+  if (!res.ok) {
+    const body = await res.json().catch(() => ({}));
+    throw new Error((body as any).message ?? `Request failed: ${res.status}`);
   }
+  return res.json() as Promise<T>;
+}
 
-  return {
-    id: `fb-${i}`,
-    range,
-    minAmount,
-    maxAmount,
-    count: 10 + i * 3,
-    feeCollected: (10 + i * 3) * (i % 2 === 0 ? 5 : 10),
-    percentage: Number((100 / 15).toFixed(1)),
-    color: mockColors[i % mockColors.length],
-  };
-});
+async function post<T>(path: string, body: unknown): Promise<T> {
+  console.log(`[API] POST ${BASE_URL}${path}`, body);
+  const res = await fetch(`${BASE_URL}${path}`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(body),
+  });
+  if (!res.ok) {
+    const b = await res.json().catch(() => ({}));
+    throw new Error((b as any).message ?? `Request failed: ${res.status}`);
+  }
+  return res.json() as Promise<T>;
+}
 
-// ─── SERVICE ENDPOINTS ──────────────────────────────────────────────────── //
+async function put<T>(path: string, body: unknown): Promise<T> {
+  console.log(`[API] PUT ${BASE_URL}${path}`, body);
+  const res = await fetch(`${BASE_URL}${path}`, {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(body),
+  });
+  if (!res.ok) {
+    const b = await res.json().catch(() => ({}));
+    throw new Error((b as any).message ?? `Request failed: ${res.status}`);
+  }
+  return res.json() as Promise<T>;
+}
 
-export const mockApi = {
+async function patch<T>(path: string, body: unknown): Promise<T> {
+  console.log(`[API] PATCH ${BASE_URL}${path}`, body);
+  const res = await fetch(`${BASE_URL}${path}`, {
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(body),
+  });
+  if (!res.ok) {
+    const b = await res.json().catch(() => ({}));
+    throw new Error((b as any).message ?? `Request failed: ${res.status}`);
+  }
+  return res.json() as Promise<T>;
+}
+
+async function del<T>(path: string): Promise<T> {
+  console.log(`[API] DELETE ${BASE_URL}${path}`);
+  const res = await fetch(`${BASE_URL}${path}`, { method: 'DELETE' });
+  if (!res.ok) {
+    const b = await res.json().catch(() => ({}));
+    throw new Error((b as any).message ?? `Request failed: ${res.status}`);
+  }
+  return res.json() as Promise<T>;
+}
+
+// ─── API SERVICE ──────────────────────────────────────────────────────────── //
+
+export const api = {
   // ── Auth Endpoints ──
-  login: async (mobileNumber: string, password: string): Promise<{ success: boolean; token: string }> => {
-    console.log('[Mock API] Login request:', { mobileNumber });
-    const found = users.find(u => u.mobileNumber === mobileNumber && u.passwordHash === password);
-    if (!found) {
-      throw new Error('Invalid credentials');
-    }
-    return delay({ success: true, token: 'mock-session-jwt-token-12345' });
-  },
 
-  sendOtp: async (mobileNumber: string): Promise<{ success: boolean }> => {
-    console.log('[Mock API] Sending OTP code to:', mobileNumber);
-    return delay({ success: true });
-  },
+  login: (mobileNumber: string, password: string): Promise<{ success: boolean; token: string }> =>
+    post('/auth/login', { mobileNumber, password }),
 
-  verifyOtp: async (mobileNumber: string, otpCode: string): Promise<{ success: boolean }> => {
-    console.log('[Mock API] Verifying OTP code:', { mobileNumber, otpCode });
-    return delay({ success: true });
-  },
+  sendOtp: (mobileNumber: string): Promise<{ success: boolean }> =>
+    post('/auth/send-otp', { mobileNumber }),
 
-  changePassword: async (oldPass: string, newPass: string): Promise<{ success: boolean }> => {
-    console.log('[Mock API] Changing password');
-    return delay({ success: true });
-  },
+  verifyOtp: (mobileNumber: string, otpCode: string): Promise<{ success: boolean }> =>
+    post('/auth/verify-otp', { mobileNumber, otpCode }),
+
+  changePassword: (oldPass: string, newPass: string): Promise<{ success: boolean }> =>
+    post('/auth/change-password', { oldPassword: oldPass, newPassword: newPass }),
 
   // ── Profile Endpoints ──
-  getProfileData: async (): Promise<ProfileData> => {
-    // Dynamic update based on in-memory operations
-    const totalEarnings = transactions.reduce((acc, curr) => acc + curr.fee, 0);
-    return delay({
-      ...userProfile,
-      totalProfit: 28000 + totalEarnings,
-      transactions: 1200 + transactions.length,
-    });
-  },
 
-  updateProfilePermission: async (granted: 'GRANTED' | 'DENIED'): Promise<ProfileData> => {
-    userProfile.smsPermission = granted;
-    return delay(userProfile);
-  },
+  getProfileData: (): Promise<ProfileData> =>
+    get('/profile'),
+
+  updateProfilePermission: (granted: 'GRANTED' | 'DENIED'): Promise<ProfileData> =>
+    patch('/profile/permission', { smsPermission: granted }),
 
   // ── Fee Rules Endpoints (CRUD) ──
-  getFeeRules: async (): Promise<FeeRule[]> => {
-    return delay([...feeRules]);
-  },
 
-  addFeeRule: async (rule: Omit<FeeRule, 'id'>): Promise<FeeRule> => {
-    const newRule: FeeRule = {
-      ...rule,
-      id: Math.random().toString(36).substring(2, 9),
-    };
-    feeRules.push(newRule);
-    return delay(newRule);
-  },
+  getFeeRules: (): Promise<FeeRule[]> =>
+    get('/fee-rules'),
 
-  editFeeRule: async (id: string, updated: Omit<FeeRule, 'id'>): Promise<FeeRule> => {
-    const idx = feeRules.findIndex(r => r.id === id);
-    if (idx === -1) throw new Error('Rule not found');
-    const newRule = { id, ...updated };
-    feeRules[idx] = newRule;
-    return delay(newRule);
-  },
+  addFeeRule: (rule: Omit<FeeRule, 'id'>): Promise<FeeRule> =>
+    post('/fee-rules', rule),
 
-  deleteFeeRule: async (id: string): Promise<{ success: boolean }> => {
-    feeRules = feeRules.filter(r => r.id !== id);
-    return delay({ success: true });
-  },
+  editFeeRule: (id: string, updated: Omit<FeeRule, 'id'>): Promise<FeeRule> =>
+    put(`/fee-rules/${id}`, updated),
+
+  deleteFeeRule: (id: string): Promise<{ success: boolean }> =>
+    del(`/fee-rules/${id}`),
 
   // ── Transactions Endpoints ──
-  getTransactions: async (): Promise<DetailedTransaction[]> => {
-    // Return latest transactions first
-    return delay([...transactions].reverse());
-  },
 
-  addTransaction: async (txn: Omit<DetailedTransaction, 'id' | 'date' | 'time' | 'hasSms'>): Promise<DetailedTransaction> => {
-    const now = new Date();
-    const formattedDate = now.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
-    const formattedTime = now.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', hour12: true });
+  getTransactions: (): Promise<DetailedTransaction[]> =>
+    get('/transactions'),
 
-    const newTxn: DetailedTransaction = {
-      ...txn,
-      id: Math.random().toString(36).substring(2, 9),
-      date: formattedDate,
-      time: formattedTime,
-      hasSms: true,
-    };
-
-    transactions.push(newTxn);
-    return delay(newTxn);
-  },
+  addTransaction: (
+    txn: Omit<DetailedTransaction, 'id' | 'date' | 'time' | 'hasSms'>,
+  ): Promise<DetailedTransaction> =>
+    post('/transactions', txn),
 
   // ── Report Endpoints ──
-  getReportData: async (timeframe: Timeframe): Promise<{ summary: ReportSummary; breakdownData: FeeBreakdown[] }> => {
-    // Dynamic summary calculations based on our in-memory transactions
-    const baseSummary = reportSummaries[timeframe];
 
-    let addedCashIn = 0;
-    let addedCashOut = 0;
-    let addedProfit = 0;
-    let addedCount = 0;
-
-    transactions.forEach(t => {
-      addedCount++;
-      addedProfit += t.fee;
-      if (t.type === 'Cash In') {
-        addedCashIn += t.amount;
-      } else {
-        addedCashOut += t.amount;
-      }
-    });
-
-    const summary: ReportSummary = {
-      profit: baseSummary.profit + addedProfit,
-      transactions: baseSummary.transactions + addedCount,
-      cashIn: baseSummary.cashIn + addedCashIn,
-      cashOut: baseSummary.cashOut + addedCashOut,
-    };
-
-    return delay({
-      summary,
-      breakdownData: [...feeBreakdownList],
-    });
-  },
+  getReportData: (
+    timeframe: Timeframe,
+  ): Promise<{ summary: ReportSummary; breakdownData: FeeBreakdown[] }> =>
+    get(`/reports?timeframe=${timeframe}`),
 
   // ── Home Summary Endpoints ──
-  getHomeSummary: async (): Promise<HomeData> => {
-    // Calculate stats dynamically from transaction memory
-    let todayProfit = 485.00;
-    let cashIn = 12400.00;
-    let cashOut = 9800.00;
-    let transactionCount = 38;
 
-    transactions.forEach(tx => {
-      todayProfit += tx.fee;
-      transactionCount++;
-      if (tx.type === 'Cash In') {
-        cashIn += tx.amount;
-      } else {
-        cashOut += Math.abs(tx.amount);
-      }
-    });
-
-    const weekStats = {
-      fees: todayProfit * 5.2, // mock proportional weekly scaling
-      transactions: transactionCount * 4,
-      avgPerDay: (todayProfit * 5.2) / 7,
-    };
-
-    // Convert transactions to basic Home Transaction objects (excluding date, refNo)
-    const homeRecent: Transaction[] = transactions
-      .slice(-4)
-      .reverse()
-      .map(({ id, name, type, time, amount, fee, hasSms }) => ({
-        id,
-        name,
-        type,
-        time,
-        amount,
-        fee,
-        hasSms,
-      }));
-
-    return delay({
-      userName: userProfile.name.split(' ')[0], // Get first name e.g., 'John'
-      todayProfit,
-      cashIn,
-      cashOut,
-      transactionCount,
-      weekStats,
-      dailyProfits: [800, 1200, 600, 1800, 400, 200, todayProfit],
-      recentTransactions: homeRecent,
-    });
-  },
+  getHomeSummary: (): Promise<HomeData> =>
+    get('/home'),
 };
+
+/**
+ * @deprecated Use `api` instead. Kept as an alias so any lingering
+ * references to `mockApi` continue to compile without changes.
+ */
+export const mockApi = api;
