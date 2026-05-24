@@ -6,6 +6,7 @@ import feeRulesRouter    from './fee-rules.route';
 import transactionsRouter from './transactions.route';
 import reportsRouter     from './reports.route';
 import homeRouter        from './home.route';
+import usersRouter       from './users.route';
 
 const router = Router();
 
@@ -21,5 +22,6 @@ router.use('/fee-rules',    feeRulesRouter);
 router.use('/transactions', transactionsRouter);
 router.use('/reports',      reportsRouter);
 router.use('/home',         homeRouter);
+router.use('/users',        usersRouter);
 
 export default router;

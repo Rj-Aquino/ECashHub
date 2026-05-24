@@ -1,4 +1,9 @@
 import { Router, Request, Response, NextFunction } from 'express';
+import { Prisma } from '@prisma/client';
+import prisma from '../utils/prisma';
+
+type DbTransaction = Prisma.TransactionGetPayload<Record<string, never>>;
+type DbFeeRule = Prisma.FeeRuleGetPayload<Record<string, never>>;
 
 const router = Router();
 
@@ -24,63 +29,9 @@ interface FeeBreakdown {
   color: string;
 }
 
-// ─── Hardcoded report summaries per timeframe ─────────────────────────────── //
-
-const reportSummaries: Record<Timeframe, ReportSummary> = {
-  DAILY: {
-    profit: 485,
-    transactions: 38,
-    cashIn: 12400,
-    cashOut: 9800,
-  },
-  WEEKLY: {
-    profit: 3200,
-    transactions: 210,
-    cashIn: 85000,
-    cashOut: 67000,
-  },
-  MONTHLY: {
-    profit: 14500,
-    transactions: 890,
-    cashIn: 380000,
-    cashOut: 310000,
-  },
-};
-
-// ─── Hardcoded fee breakdown data ─────────────────────────────────────────── //
-
-const mockColors = ['#10B981', '#06B6D4', '#F59E0B', '#EF4444', '#8B5CF6'];
-
-const feeBreakdownList: FeeBreakdown[] = Array.from({ length: 15 }).map((_, i) => {
-  let minAmount = 1;
-  let maxAmount: number | null = 100;
-  let range = '₱ 1 - ₱100';
-
-  if (i >= 5 && i < 10) {
-    minAmount = 101;
-    maxAmount = 500;
-    range = '₱ 101 - ₱500';
-  } else if (i >= 10) {
-    minAmount = 501;
-    maxAmount = null;
-    range = '₱ 500+';
-  }
-
-  return {
-    id: `fb-${i}`,
-    range,
-    minAmount,
-    maxAmount,
-    count: 10 + i * 3,
-    feeCollected: (10 + i * 3) * (i % 2 === 0 ? 5 : 10),
-    percentage: Number((100 / 15).toFixed(1)),
-    color: mockColors[i % mockColors.length],
-  };
-});
-
 // ─── GET /api/reports?timeframe=DAILY|WEEKLY|MONTHLY ─────────────────────── //
 
-router.get('/', (req: Request, res: Response, next: NextFunction) => {
+router.get('/', async (req: Request, res: Response, next: NextFunction) => {
   try {
     const timeframe = (req.query.timeframe as string)?.toUpperCase() as Timeframe;
 
@@ -91,9 +42,92 @@ router.get('/', (req: Request, res: Response, next: NextFunction) => {
       });
     }
 
+    const user = await prisma.user.findFirst({
+      where: { deletedAt: null },
+    });
+    if (!user) {
+      return res.status(404).json({ status: 'fail', message: 'User not found' });
+    }
+
+    const now = new Date();
+    const startDate = new Date();
+
+    if (timeframe === 'DAILY') {
+      startDate.setHours(0, 0, 0, 0);
+    } else if (timeframe === 'WEEKLY') {
+      startDate.setDate(now.getDate() - 6);
+      startDate.setHours(0, 0, 0, 0);
+    } else if (timeframe === 'MONTHLY') {
+      startDate.setDate(now.getDate() - 29);
+      startDate.setHours(0, 0, 0, 0);
+    }
+
+    // Fetch transactions in scope
+    const txns = await prisma.transaction.findMany({
+      where: {
+        userId: user.id,
+        date: {
+          gte: startDate,
+        },
+        deletedAt: null,
+      },
+    });
+
+    const profit = txns.reduce((acc: number, t: DbTransaction) => acc + t.fee, 0);
+    const transactionsCount = txns.length;
+    const cashIn = txns.filter((t: DbTransaction) => t.type === 'CASH_IN').reduce((acc: number, t: DbTransaction) => acc + t.amount, 0);
+    const cashOut = txns.filter((t: DbTransaction) => t.type === 'CASH_OUT').reduce((acc: number, t: DbTransaction) => acc + t.amount, 0);
+
+    const summary: ReportSummary = {
+      profit,
+      transactions: transactionsCount,
+      cashIn,
+      cashOut,
+    };
+
+    // Fetch user's fee rules to build breakdown
+    const rules = await prisma.feeRule.findMany({
+      where: { userId: user.id, deletedAt: null },
+      orderBy: { minAmount: 'asc' },
+    });
+
+    const totalFeesCollected = txns.reduce((acc: number, t: DbTransaction) => acc + t.fee, 0);
+    const mockColors = ['#10B981', '#06B6D4', '#F59E0B', '#EF4444', '#8B5CF6'];
+
+    const breakdownData: FeeBreakdown[] = rules.map((rule: DbFeeRule, index: number) => {
+      const matchingTxns = txns.filter((t: DbTransaction) => {
+        const amt = t.amount;
+        if (rule.maxAmount === null) {
+          return amt >= rule.minAmount;
+        }
+        return amt >= rule.minAmount && amt <= (rule.maxAmount as number);
+      });
+
+      const feeCollected = matchingTxns.reduce((acc: number, t: DbTransaction) => acc + t.fee, 0);
+      const count = matchingTxns.length;
+      const percentage = totalFeesCollected > 0
+        ? Number(((feeCollected / totalFeesCollected) * 100).toFixed(1))
+        : 0;
+
+      const range = rule.maxAmount === null
+        ? `₱ ${rule.minAmount}+`
+        : `₱ ${rule.minAmount} - ₱${rule.maxAmount}`;
+
+      return {
+        id: rule.id,
+        range,
+        minAmount: rule.minAmount,
+        maxAmount: rule.maxAmount,
+        count,
+        feeCollected,
+        percentage,
+        color: mockColors[index % mockColors.length],
+      };
+    });
+
     return res.status(200).json({
-      summary: reportSummaries[timeframe],
-      breakdownData: feeBreakdownList,
+      summary,
+      breakdownData,
     });
   } catch (err) {
     return next(err);
