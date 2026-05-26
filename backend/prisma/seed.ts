@@ -3,6 +3,14 @@ import prisma from '../src/utils/prisma';
 import { hashPassword } from '../src/utils/hash';
 
 async function main() {
+
+  const existingUser = await prisma.user.findFirst();
+  if (existingUser) {
+    console.log('✅ Database already seeded, skipping.');
+    return;
+  }
+
+
   console.log('Starting database seeding...');
 
   // 1. Clean existing data (safe for local development)
@@ -21,7 +29,6 @@ async function main() {
     data: {
       fullName: 'John Dela Cruz',
       mobileNumber: '+639123456789',
-      email: 'john@ecashhub.com',
       passwordHash: hashPassword('password123'),
       role: 'STORE_OWNER',
       accountStatus: 'ACTIVE',
