@@ -1,4 +1,4 @@
-import React from 'react';
+import React from "react";
 import {
   View,
   Text,
@@ -8,9 +8,9 @@ import {
   Pressable,
   type ViewStyle,
   type StyleProp,
-} from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { ChevronLeft } from 'lucide-react-native';
+} from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { ChevronLeft } from "lucide-react-native";
 
 import {
   BgColors,
@@ -19,7 +19,7 @@ import {
   FontSize,
   FontWeight,
   Space,
-} from '@/constants/tokens';
+} from "@/constants/tokens";
 
 // ============================================================
 // AppBaseLayout — Base layout wrapper for all authenticated screens
@@ -28,6 +28,7 @@ import {
 export interface AppBaseLayoutProps {
   children: React.ReactNode;
   title?: string;
+  description?: string;
   headerRight?: string;
   onHeaderRightPress?: () => void;
   headerRightElement?: React.ReactNode;
@@ -41,6 +42,7 @@ export interface AppBaseLayoutProps {
 export default function AppBaseLayout({
   children,
   title,
+  description,
   headerRight,
   onHeaderRightPress,
   headerRightElement,
@@ -52,7 +54,8 @@ export default function AppBaseLayout({
 }: AppBaseLayoutProps) {
   const insets = useSafeAreaInsets();
 
-  const hasHeader = !!title || !!headerRight || !!headerRightElement || !!onBack;
+  const hasHeader =
+    !!title || !!headerRight || !!headerRightElement || !!onBack;
 
   return (
     <View style={[styles.container, { paddingTop: insets.top }, style]}>
@@ -64,27 +67,27 @@ export default function AppBaseLayout({
           <View style={styles.headerLeft}>
             {onBack && (
               <Pressable onPress={onBack} hitSlop={10} style={styles.backBtn}>
-                <ChevronLeft color={TextColors.primary} size={24} />
+                <ChevronLeft color={TextColors.primary.DEFAULT} size={24} />
               </Pressable>
             )}
             {title ? (
-              <Text style={styles.headerTitle}>{title}</Text>
+              <View style={{ gap: 4 }}>
+                <Text style={styles.headerTitle}>{title}</Text>
+
+                {description && (
+                  <Text style={styles.headerDescription}>{description}</Text>
+                )}
+              </View>
             ) : null}
           </View>
 
-          {headerRightElement
-            ? headerRightElement
-            : headerRight
-              ? (
-                <Text
-                  style={styles.headerRightText}
-                  onPress={onHeaderRightPress}
-                >
-                  {headerRight}
-                </Text>
-              )
-              : null
-          }
+          {headerRightElement ? (
+            headerRightElement
+          ) : headerRight ? (
+            <Text style={styles.headerRightText} onPress={onHeaderRightPress}>
+              {headerRight}
+            </Text>
+          ) : null}
         </View>
       )}
 
@@ -98,8 +101,7 @@ export default function AppBaseLayout({
             contentStyle,
           ]}
           showsVerticalScrollIndicator={false}
-          keyboardShouldPersistTaps="handled"
-        >
+          keyboardShouldPersistTaps="handled">
           {children}
         </ScrollView>
       ) : (
@@ -108,8 +110,7 @@ export default function AppBaseLayout({
             styles.staticContent,
             { paddingHorizontal: horizontalPadding },
             contentStyle,
-          ]}
-        >
+          ]}>
           {children}
         </View>
       )}
@@ -125,23 +126,28 @@ const styles = StyleSheet.create({
     backgroundColor: BgColors.primary,
   },
   header: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
     paddingVertical: Space.md,
   },
   headerLeft: {
-    flexDirection: 'row',
-    alignItems: 'center',
+    flexDirection: "row",
+    alignItems: "center",
   },
   backBtn: {
     marginRight: Space.sm,
   },
   headerTitle: {
-    fontFamily: 'Bungee',
+    fontFamily: "Bungee",
     fontSize: FontSize.pageHeader,
-    color: TextColors.primary,
-    textTransform: 'uppercase',
+    fontWeight: FontWeight.bold,
+    color: TextColors.primary.DEFAULT,
+    textTransform: "capitalize",
+  },
+  headerDescription: {
+    fontSize: FontSize.sm,
+    color: TextColors.primary[50],
   },
   headerRightText: {
     fontSize: FontSize.label,
@@ -152,7 +158,7 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   scrollContent: {
-    paddingBottom: Space['2xl'],
+    paddingBottom: Space["2xl"],
     flexGrow: 1,
   },
   staticContent: {

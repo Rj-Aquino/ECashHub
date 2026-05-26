@@ -1,5 +1,5 @@
-import React from 'react';
-import { View, Text, StyleSheet } from 'react-native';
+import React from "react";
+import { View, Text, StyleSheet } from "react-native";
 
 import {
   TextColors,
@@ -8,7 +8,8 @@ import {
   FontSize,
   FontWeight,
   Space,
-} from '@/constants/tokens';
+  Primary,
+} from "@/constants/tokens";
 
 // ============================================================
 // HomeHeader
@@ -21,18 +22,18 @@ interface HomeHeaderProps {
 export default function HomeHeader({ name }: HomeHeaderProps) {
   // Simple time-of-day greeting
   const hour = new Date().getHours();
-  let greeting = 'GOOD EVENING';
+  let greeting = "Good Evening";
   if (hour < 12) {
-    greeting = 'GOOD MORNING';
+    greeting = "Good Morning";
   } else if (hour < 18) {
-    greeting = 'GOOD AFTERNOON';
+    greeting = "Good Afternoon";
   }
 
   // Get initials
   const initials = name
-    .split(' ')
+    .split(" ")
     .map((n) => n[0])
-    .join('')
+    .join("")
     .toUpperCase()
     .slice(0, 2);
 
@@ -40,9 +41,9 @@ export default function HomeHeader({ name }: HomeHeaderProps) {
     <View style={styles.container}>
       <View style={styles.textContainer}>
         <Text style={styles.greeting}>
-          {greeting}, {name.toUpperCase()}!
+          {greeting}, {name}!
         </Text>
-        <Text style={styles.brand}>E-CASHHUB</Text>
+        <Text style={styles.brand}>E-CashHub</Text>
       </View>
       <View style={styles.avatar}>
         <Text style={styles.avatarText}>{initials}</Text>
@@ -53,9 +54,9 @@ export default function HomeHeader({ name }: HomeHeaderProps) {
 
 const styles = StyleSheet.create({
   container: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "center",
     paddingVertical: Space.lg,
     paddingTop: Space.xl,
   },
@@ -63,14 +64,16 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   greeting: {
-    fontFamily: 'Bungee',
+    fontFamily: "Bungee",
     fontSize: FontSize.pageHeader,
-    color: TextColors.primary,
+    fontWeight: FontWeight.bold,
+    color: TextColors.primary.DEFAULT,
     marginBottom: Space.xs,
   },
   brand: {
-    fontFamily: 'Bungee',
-    fontSize: FontSize.cardMetric,
+    fontFamily: "Bungee",
+    fontSize: 14,
+    fontWeight: FontWeight.semibold,
     color: AccentColors.default,
   },
   avatar: {
@@ -78,13 +81,13 @@ const styles = StyleSheet.create({
     height: 48,
     borderRadius: 24,
     backgroundColor: SurfaceColors.elevated,
-    alignItems: 'center',
-    justifyContent: 'center',
+    alignItems: "center",
+    justifyContent: "center",
     marginLeft: Space.md,
   },
   avatarText: {
-    fontFamily: 'Bungee',
+    fontFamily: "Bungee",
     fontSize: FontSize.cardMetric,
-    color: TextColors.primary,
+    color: TextColors.primary.DEFAULT,
   },
 });

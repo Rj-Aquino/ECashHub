@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState } from "react";
 import {
   View,
   Text,
@@ -8,20 +8,20 @@ import {
   type TextInputProps,
   type ViewStyle,
   type StyleProp,
-} from 'react-native';
-import { Eye, EyeOff } from 'lucide-react-native';
+} from "react-native";
+
+import { Eye, EyeOff } from "lucide-react-native";
 
 import {
-  SurfaceColors,
-  GlowColors,
-  AccentColors,
   TextColors,
   SemanticColors,
   FontSize,
   FontWeight,
   Space,
-  Radius,
-} from '@/constants/tokens';
+  FieldColor,
+  Primary,
+  TailwindColors,
+} from "@/constants/tokens";
 
 // ============================================================
 // AuthTextInput — Styled text input for authentication screens
@@ -50,7 +50,9 @@ import {
 //   />
 // ============================================================
 
-export interface AuthTextInputProps extends Omit<TextInputProps, 'style'> {
+export interface AuthTextInputProps extends Omit<TextInputProps, "style"> {
+  icon?: React.ReactNode;
+
   /** Label displayed above the input */
   label?: string;
 
@@ -60,7 +62,7 @@ export interface AuthTextInputProps extends Omit<TextInputProps, 'style'> {
   /** Show a password visibility toggle icon */
   showToggle?: boolean;
 
-  /** Optional element rendered to the right of the input (e.g. "Send Code" button) */
+  /** Optional element rendered to the right of the input */
   rightElement?: React.ReactNode;
 
   /** Additional styles for the outer container */
@@ -68,6 +70,7 @@ export interface AuthTextInputProps extends Omit<TextInputProps, 'style'> {
 }
 
 export default function AuthTextInput({
+  icon,
   label,
   errorMessage,
   showToggle = false,
@@ -78,15 +81,45 @@ export default function AuthTextInput({
 }: AuthTextInputProps) {
   const [isSecure, setIsSecure] = useState(secureTextEntry ?? showToggle);
 
+  const [isFocused, setIsFocused] = useState(false);
+
   const toggleSecure = () => setIsSecure((prev) => !prev);
+
+  const labelColor = !errorMessage
+    ? Primary.default
+    : TailwindColors.red.DEFAULT;
 
   return (
     <View style={[styles.container, containerStyle]}>
       {/* ── Label ─────────────────────────────────── */}
-      {label && <Text style={styles.label}>{label}</Text>}
+      {label && (
+        <View style={styles.labelRow}>
+          {icon}
+
+          <Text
+            style={[
+              styles.label,
+              {
+                color: labelColor,
+              },
+            ]}>
+            {label}
+          </Text>
+        </View>
+      )}
 
       {/* ── Input Row ─────────────────────────────── */}
-      <View style={styles.inputRow}>
+      <View
+        style={[
+          styles.inputRow,
+          {
+            borderColor: errorMessage
+              ? TailwindColors.red.DEFAULT
+              : isFocused
+                ? Primary.default
+                : FieldColor.border,
+          },
+        ]}>
         <TextInput
           style={[
             styles.input,
@@ -94,87 +127,98 @@ export default function AuthTextInput({
             showToggle ? styles.inputWithToggle : undefined,
           ]}
           placeholderTextColor={TextColors.tertiary}
-          selectionColor={AccentColors.default}
-          cursorColor={AccentColors.default}
+          selectionColor={Primary.default}
+          cursorColor={Primary.default}
           secureTextEntry={showToggle ? isSecure : secureTextEntry}
           autoCapitalize="none"
           autoCorrect={false}
+          onFocus={() => setIsFocused(true)}
+          onBlur={() => setIsFocused(false)}
           {...inputProps}
         />
 
-        {/* ── Password Toggle ──────────────────────── */}
+        {/* ── Password Toggle ─────────────────────── */}
         {showToggle && (
           <Pressable
             onPress={toggleSecure}
             style={styles.toggleButton}
             hitSlop={8}
-            accessibilityLabel={isSecure ? 'Show password' : 'Hide password'}
-          >
+            accessibilityLabel={isSecure ? "Show password" : "Hide password"}>
             {isSecure ? (
-              <Eye size={20} color={AccentColors.default} />
+              <Eye size={20} color={Primary.default} />
             ) : (
-              <EyeOff size={20} color={AccentColors.default} />
+              <EyeOff size={20} color={Primary.default} />
             )}
           </Pressable>
         )}
 
-        {/* ── Right Element (e.g. Send Code) ───────── */}
+        {/* ── Right Element ───────────────────────── */}
         {rightElement && (
           <View style={styles.rightElement}>{rightElement}</View>
         )}
       </View>
 
-      {/* ── Error Message ──────────────────────────── */}
-      {errorMessage && (
-        <Text style={styles.errorText}>{errorMessage}</Text>
-      )}
+      {/* ── Error Message ────────────────────────── */}
+      {errorMessage && <Text style={styles.errorText}>{errorMessage}</Text>}
     </View>
   );
 }
 
-// ── Styles ───────────────────────────────────────────────────
+// ============================================================
+// Styles
+// ============================================================
 
 const styles = StyleSheet.create({
   container: {
     gap: Space.sm,
   },
+  labelRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: Space.sm,
+  },
   label: {
     fontSize: FontSize.body,
     fontWeight: FontWeight.semibold,
-    color: AccentColors.default,
   },
+
   inputRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: SurfaceColors.default,
+    flexDirection: "row",
+    alignItems: "center",
+    backgroundColor: FieldColor.background,
     borderWidth: 1,
-    borderColor: GlowColors.opacity20,
-    borderRadius: Radius.md,
+    borderRadius: 12,
     minHeight: 50,
   },
+
   input: {
     flex: 1,
     fontSize: FontSize.body,
-    color: TextColors.primary,
+    color: TextColors.primary.DEFAULT,
     paddingHorizontal: Space.lg,
     paddingVertical: Space.md,
     height: 50,
   },
+
   inputWithToggle: {
     paddingRight: 48,
   },
+
   inputWithRight: {
     flex: 1,
   },
+
   toggleButton: {
-    position: 'absolute',
+    position: "absolute",
     right: Space.lg,
-    justifyContent: 'center',
-    alignItems: 'center',
+    justifyContent: "center",
+    alignItems: "center",
   },
+
   rightElement: {
     marginRight: Space.sm,
   },
+
   errorText: {
     fontSize: FontSize.label,
     color: SemanticColors.danger,

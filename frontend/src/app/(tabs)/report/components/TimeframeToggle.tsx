@@ -1,5 +1,5 @@
-import React from 'react';
-import { View, Text, StyleSheet, Pressable } from 'react-native';
+import React from "react";
+import { View, Text, StyleSheet, Pressable } from "react-native";
 
 import {
   TextColors,
@@ -8,8 +8,11 @@ import {
   Space,
   Radius,
   FontSize,
-} from '@/constants/tokens';
-import type { Timeframe } from '../hooks/useReportData';
+  Primary,
+  FontWeight,
+  CardColor,
+} from "@/constants/tokens";
+import type { Timeframe } from "../hooks/useReportData";
 
 // ============================================================
 // TimeframeToggle
@@ -21,7 +24,20 @@ interface TimeframeToggleProps {
   onSelect: (option: Timeframe) => void;
 }
 
-export default function TimeframeToggle({ options, selected, onSelect }: TimeframeToggleProps) {
+export function capitalizeWords(value: string): string {
+  return value
+    .toLowerCase()
+    .split(" ")
+    .filter(Boolean)
+    .map((word) => word.charAt(0).toUpperCase() + word.slice(1))
+    .join(" ");
+}
+
+export default function TimeframeToggle({
+  options,
+  selected,
+  onSelect,
+}: TimeframeToggleProps) {
   return (
     <View style={styles.container}>
       {options.map((option) => {
@@ -33,15 +49,13 @@ export default function TimeframeToggle({ options, selected, onSelect }: Timefra
             style={[
               styles.pill,
               isActive ? styles.pillActive : styles.pillInactive,
-            ]}
-          >
+            ]}>
             <Text
               style={[
                 styles.text,
                 isActive ? styles.textActive : styles.textInactive,
-              ]}
-            >
-              {option}
+              ]}>
+              {capitalizeWords(option)}
             </Text>
           </Pressable>
         );
@@ -52,32 +66,34 @@ export default function TimeframeToggle({ options, selected, onSelect }: Timefra
 
 const styles = StyleSheet.create({
   container: {
-    flexDirection: 'row',
+    flexDirection: "row",
+    flexWrap: "wrap",
     gap: Space.sm,
     marginBottom: Space.lg,
   },
   pill: {
-    flex: 1, // Equal width
-    paddingVertical: Space.md,
-    borderRadius: Radius.md,
+    paddingHorizontal: Space.lg,
+    paddingVertical: Space.sm,
+    borderRadius: 12,
     borderWidth: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
+    alignItems: "center",
+    justifyContent: "center",
   },
   pillActive: {
-    backgroundColor: 'rgba(34, 211, 238, 0.2)', // AccentColors.opacity20 fallback
-    borderColor: AccentColors.default,
+    backgroundColor: Primary.default,
   },
   pillInactive: {
-    backgroundColor: 'transparent',
-    borderColor: BorderColors.default,
+    backgroundColor: CardColor.background,
+    borderColor: CardColor.border,
   },
   text: {
-    fontFamily: 'Bungee',
-    fontSize: FontSize.body,
+    fontFamily: "Bungee",
+    fontSize: FontSize.sm,
+    fontWeight: FontWeight.medium,
+    textTransform: "capitalize",
   },
   textActive: {
-    color: TextColors.primary,
+    color: TextColors.primary.DEFAULT,
   },
   textInactive: {
     color: TextColors.secondary,

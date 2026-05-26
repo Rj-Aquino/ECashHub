@@ -1,8 +1,15 @@
-import React from 'react';
-import { View, Text, StyleSheet } from 'react-native';
-import { DetailedTransaction } from '@/app/(tabs)/transaction/hooks/useTransactionsData';
-import { MatchStatus } from '../hooks/useOcrProcessor';
-import { Scan, Database, UserRound, ArrowLeftRight, Check, X } from 'lucide-react-native';
+import React from "react";
+import { View, Text, StyleSheet } from "react-native";
+import { DetailedTransaction } from "@/app/(tabs)/transaction/hooks/useTransactionsData";
+import { MatchStatus } from "../hooks/useOcrProcessor";
+import {
+  Scan,
+  Database,
+  UserRound,
+  ArrowLeftRight,
+  Check,
+  X,
+} from "lucide-react-native";
 import {
   BgColors,
   TextColors,
@@ -11,7 +18,7 @@ import {
   Space,
   Radius,
   FontWeight,
-} from '@/constants/tokens';
+} from "@/constants/tokens";
 
 interface ScannerDataSectionProps {
   extractedRef: string | null;
@@ -26,68 +33,83 @@ export default function ScannerDataSection({
   matchedTransaction,
   status,
 }: ScannerDataSectionProps) {
-  
   // Styling based on matching state
-  const isMatch = status === 'MATCH';
-  const isMismatch = status === 'MISMATCH';
+  const isMatch = status === "MATCH";
+  const isMismatch = status === "MISMATCH";
 
-  const cardBorderColor = isMatch 
-    ? '#10B981' 
-    : isMismatch 
-    ? '#EF4444' 
-    : BorderColors.default;
+  const cardBorderColor = isMatch
+    ? "#10B981"
+    : isMismatch
+      ? "#EF4444"
+      : BorderColors.default;
 
   const cardGlow = isMatch
-    ? 'rgba(16, 185, 129, 0.05)'
+    ? "rgba(16, 185, 129, 0.05)"
     : isMismatch
-    ? 'rgba(239, 68, 68, 0.05)'
-    : 'rgba(255, 255, 255, 0.01)';
+      ? "rgba(239, 68, 68, 0.05)"
+      : "rgba(255, 255, 255, 0.01)";
 
   return (
-    <View style={[styles.container, { borderColor: cardBorderColor, backgroundColor: cardGlow }]}>
-      
+    <View
+      style={[
+        styles.container,
+        { borderColor: cardBorderColor, backgroundColor: cardGlow },
+      ]}>
       {/* Header section */}
       <View style={styles.header}>
-        <ArrowLeftRight size={18} color={isMatch ? '#10B981' : isMismatch ? '#EF4444' : TextColors.secondary} />
-        <Text style={[styles.headerText, isMatch && styles.successText, isMismatch && styles.mismatchText]}>
-          {isMatch ? 'VERIFICATION SECURED' : isMismatch ? 'VERIFICATION FAILURE' : 'REAL-TIME MATCH VERIFIER'}
+        <ArrowLeftRight
+          size={18}
+          color={
+            isMatch ? "#10B981" : isMismatch ? "#EF4444" : TextColors.secondary
+          }
+        />
+        <Text
+          style={[
+            styles.headerText,
+            isMatch && styles.successText,
+            isMismatch && styles.mismatchText,
+          ]}>
+          {isMatch
+            ? "VERIFICATION SECURED"
+            : isMismatch
+              ? "VERIFICATION FAILURE"
+              : "REAL-TIME MATCH VERIFIER"}
         </Text>
       </View>
 
       {/* Side-by-side comparison tables */}
       <View style={styles.grid}>
-        
         {/* Camera OCR Card */}
         <View style={styles.card}>
           <View style={styles.cardHeader}>
             <Scan size={14} color={TextColors.secondary} />
             <Text style={styles.cardTitle}>OCR EXTRACTED</Text>
           </View>
-          
+
           <View style={styles.dataGroup}>
             <Text style={styles.label}>REF NO</Text>
-            <Text 
+            <Text
               style={[
-                styles.value, 
-                extractedRef ? styles.activeText : styles.scanningText
+                styles.value,
+                extractedRef ? styles.activeText : styles.scanningText,
               ]}
-              numberOfLines={1}
-            >
-              {extractedRef || 'SCANNING...'}
+              numberOfLines={1}>
+              {extractedRef || "SCANNING..."}
             </Text>
           </View>
 
           <View style={styles.dataGroup}>
             <Text style={styles.label}>AMOUNT</Text>
-            <Text 
+            <Text
               style={[
-                styles.value, 
-                extractedAmount !== null ? styles.activeText : styles.scanningText
-              ]}
-            >
-              {extractedAmount !== null 
-                ? `₱${extractedAmount.toLocaleString('en-US', { minimumFractionDigits: 2 })}` 
-                : 'SCANNING...'}
+                styles.value,
+                extractedAmount !== null
+                  ? styles.activeText
+                  : styles.scanningText,
+              ]}>
+              {extractedAmount !== null
+                ? `₱${extractedAmount.toLocaleString("en-US", { minimumFractionDigits: 2 })}`
+                : "SCANNING..."}
             </Text>
           </View>
         </View>
@@ -101,52 +123,62 @@ export default function ScannerDataSection({
             <Database size={14} color={TextColors.secondary} />
             <Text style={styles.cardTitle}>SMS RECORD DATA</Text>
           </View>
-          
+
           <View style={styles.dataGroup}>
             <Text style={styles.label}>RECORD REF</Text>
-            <Text 
+            <Text
               style={[
-                styles.value, 
-                matchedTransaction ? styles.activeText : styles.waitingText
+                styles.value,
+                matchedTransaction ? styles.activeText : styles.waitingText,
               ]}
-              numberOfLines={1}
-            >
-              {matchedTransaction?.refNo || 'WAITING...'}
+              numberOfLines={1}>
+              {matchedTransaction?.refNo || "WAITING..."}
             </Text>
           </View>
 
           <View style={styles.dataGroup}>
             <Text style={styles.label}>RECORD AMT</Text>
-            <Text 
+            <Text
               style={[
-                styles.value, 
-                matchedTransaction ? styles.activeText : styles.waitingText
-              ]}
-            >
-              {matchedTransaction 
-                ? `₱${Math.abs(matchedTransaction.amount).toLocaleString('en-US', { minimumFractionDigits: 2 })}` 
-                : 'WAITING...'}
+                styles.value,
+                matchedTransaction ? styles.activeText : styles.waitingText,
+              ]}>
+              {matchedTransaction
+                ? `₱${Math.abs(matchedTransaction.amount).toLocaleString("en-US", { minimumFractionDigits: 2 })}`
+                : "WAITING..."}
             </Text>
           </View>
         </View>
-
       </View>
 
       {/* Customer Verification Footer Banner */}
       {matchedTransaction && (
-        <View style={[styles.footerBanner, { borderColor: isMatch ? '#10B981' : '#EF4444' }]}>
+        <View
+          style={[
+            styles.footerBanner,
+            { borderColor: isMatch ? "#10B981" : "#EF4444" },
+          ]}>
           <View style={styles.footerRow}>
             <UserRound size={16} color={TextColors.secondary} />
             <Text style={styles.footerLabel}>CUSTOMER:</Text>
             <Text style={styles.footerValue}>{matchedTransaction.name}</Text>
           </View>
-          <View style={[styles.badge, { backgroundColor: isMatch ? '#10B981' : '#EF4444' }]}>
-            {isMatch ? <Check size={14} color="#FFFFFF" /> : <X size={14} color="#FFFFFF" />}
-            <Text style={styles.badgeText}>{isMatch ? 'PASSED' : 'FAILED'}</Text>
+          <View
+            style={[
+              styles.badge,
+              { backgroundColor: isMatch ? "#10B981" : "#EF4444" },
+            ]}>
+            {isMatch ? (
+              <Check size={14} color="#FFFFFF" />
+            ) : (
+              <X size={14} color="#FFFFFF" />
+            )}
+            <Text style={styles.badgeText}>
+              {isMatch ? "PASSED" : "FAILED"}
+            </Text>
           </View>
         </View>
       )}
-
     </View>
   );
 }
@@ -159,15 +191,15 @@ const styles = StyleSheet.create({
     marginTop: Space.xs,
     marginHorizontal: Space.md,
     backgroundColor: BgColors.secondary,
-    shadowColor: '#000',
+    shadowColor: "#000",
     shadowOffset: { width: 0, height: 4 },
     shadowOpacity: 0.15,
     shadowRadius: 6,
     elevation: 4,
   },
   header: {
-    flexDirection: 'row',
-    alignItems: 'center',
+    flexDirection: "row",
+    alignItems: "center",
     gap: Space.xs,
     marginBottom: Space.md,
     borderBottomWidth: 1,
@@ -175,29 +207,29 @@ const styles = StyleSheet.create({
     paddingBottom: Space.xs,
   },
   headerText: {
-    fontFamily: 'Bungee',
+    fontFamily: "Bungee",
     fontSize: FontSize.label - 1,
     color: TextColors.secondary,
     letterSpacing: 0.5,
   },
   successText: {
-    color: '#10B981',
+    color: "#10B981",
   },
   mismatchText: {
-    color: '#EF4444',
+    color: "#EF4444",
   },
   grid: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "center",
   },
   card: {
     flex: 1,
     gap: Space.sm,
   },
   cardHeader: {
-    flexDirection: 'row',
-    alignItems: 'center',
+    flexDirection: "row",
+    alignItems: "center",
     gap: 6,
     marginBottom: Space.xs - 2,
   },
@@ -209,7 +241,7 @@ const styles = StyleSheet.create({
   },
   divider: {
     width: 1,
-    height: '90%',
+    height: "90%",
     backgroundColor: BorderColors.default,
     marginHorizontal: Space.sm,
   },
@@ -225,34 +257,34 @@ const styles = StyleSheet.create({
   value: {
     fontSize: FontSize.body,
     fontWeight: FontWeight.bold,
-    color: TextColors.primary,
+    color: TextColors.primary.DEFAULT,
   },
   activeText: {
-    color: TextColors.primary,
+    color: TextColors.primary.DEFAULT,
   },
   scanningText: {
-    color: '#3B82F6', // Sleek scanning blue
-    fontStyle: 'italic',
+    color: "#3B82F6", // Sleek scanning blue
+    fontStyle: "italic",
     fontSize: FontSize.subtext,
   },
   waitingText: {
     color: TextColors.secondary,
-    fontStyle: 'italic',
+    fontStyle: "italic",
     fontSize: FontSize.subtext,
   },
   footerBanner: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
     marginTop: Space.md,
     paddingTop: Space.sm,
     borderTopWidth: 1,
-    borderStyle: 'dashed',
+    borderStyle: "dashed",
     borderColor: BorderColors.default,
   },
   footerRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
+    flexDirection: "row",
+    alignItems: "center",
     gap: Space.xs,
   },
   footerLabel: {
@@ -263,19 +295,19 @@ const styles = StyleSheet.create({
   footerValue: {
     fontSize: FontSize.body,
     fontWeight: FontWeight.bold,
-    color: TextColors.primary,
-    fontFamily: 'Bungee',
+    color: TextColors.primary.DEFAULT,
+    fontFamily: "Bungee",
   },
   badge: {
-    flexDirection: 'row',
-    alignItems: 'center',
+    flexDirection: "row",
+    alignItems: "center",
     gap: 2,
     paddingHorizontal: Space.sm,
     paddingVertical: Space.xs - 2,
     borderRadius: Radius.sm,
   },
   badgeText: {
-    color: '#FFFFFF',
+    color: "#FFFFFF",
     fontSize: 9,
     fontWeight: FontWeight.bold,
     letterSpacing: 0.5,

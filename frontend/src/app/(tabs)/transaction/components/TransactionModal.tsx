@@ -1,7 +1,7 @@
-import React from 'react';
-import { View, Text, StyleSheet, Pressable } from 'react-native';
+import React from "react";
+import { View, Text, StyleSheet, Pressable } from "react-native";
 
-import BaseModal from '@/components/ui/BaseModal';
+import BaseModal from "@/components/ui/BaseModal";
 import {
   TextColors,
   SemanticColors,
@@ -9,8 +9,8 @@ import {
   BorderColors,
   FontSize,
   Space,
-} from '@/constants/tokens';
-import type { DetailedTransaction } from '../hooks/useTransactionsData';
+} from "@/constants/tokens";
+import type { DetailedTransaction } from "../hooks/useTransactionsData";
 
 // ============================================================
 // TransactionModal
@@ -32,22 +32,20 @@ export default function TransactionModal({
   const formatCurrency = (val: number) => {
     const isNegative = val < 0;
     const absVal = Math.abs(val);
-    const formatted = absVal.toLocaleString('en-PH', {
+    const formatted = absVal.toLocaleString("en-PH", {
       minimumFractionDigits: 2,
       maximumFractionDigits: 2,
     });
-    return `${isNegative ? '- ' : ''}₱ ${formatted}`;
+    return `${isNegative ? "- " : ""}₱ ${formatted}`;
   };
 
   const isNegative = transaction.amount < 0;
-  const amountColor = isNegative ? SemanticColors.danger : SemanticColors.success;
+  const amountColor = isNegative
+    ? SemanticColors.danger
+    : SemanticColors.success;
 
   return (
-    <BaseModal
-      visible={visible}
-      onClose={onClose}
-      title="TRANSACTION DETAILS"
-    >
+    <BaseModal visible={visible} onClose={onClose} title="TRANSACTION DETAILS">
       <View style={styles.modalContentInner}>
         <View style={styles.row}>
           <Text style={styles.label}>Name</Text>
@@ -99,12 +97,12 @@ export default function TransactionModal({
 const styles = StyleSheet.create({
   backdrop: {
     flex: 1,
-    backgroundColor: 'rgba(0, 0, 0, 0.65)',
-    justifyContent: 'center',
-    alignItems: 'center',
+    backgroundColor: "rgba(0, 0, 0, 0.65)",
+    justifyContent: "center",
+    alignItems: "center",
   },
   modalContentInner: {
-    width: '100%',
+    width: "100%",
   },
   divider: {
     height: 1,
@@ -112,9 +110,9 @@ const styles = StyleSheet.create({
     marginVertical: Space.md,
   },
   row: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "center",
     marginBottom: Space.sm,
   },
   label: {
@@ -123,25 +121,25 @@ const styles = StyleSheet.create({
   },
   value: {
     fontSize: FontSize.body,
-    fontWeight: 'bold',
-    color: TextColors.primary,
+    fontWeight: "bold",
+    color: TextColors.primary.DEFAULT,
   },
   amountValue: {
-    fontFamily: 'Bungee',
+    fontFamily: "Bungee",
     fontSize: FontSize.cardMetric,
   },
   closeButton: {
     marginTop: Space.xl,
-    backgroundColor: 'rgba(34, 211, 238, 0.2)',
+    backgroundColor: "rgba(34, 211, 238, 0.2)",
     borderWidth: 1,
     borderColor: AccentColors.default,
     paddingVertical: Space.md,
-    alignItems: 'center',
+    alignItems: "center",
     borderRadius: 8,
   },
   closeButtonText: {
-    fontFamily: 'Bungee',
+    fontFamily: "Bungee",
     fontSize: FontSize.body,
-    color: TextColors.primary,
+    color: TextColors.primary.DEFAULT,
   },
 });

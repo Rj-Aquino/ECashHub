@@ -1,7 +1,7 @@
-import React from 'react';
-import { View, Text, StyleSheet } from 'react-native';
+import React from "react";
+import { View, Text, StyleSheet } from "react-native";
 
-import GlassCard from '@/components/ui/GlassCard';
+import GlassCard from "@/components/ui/GlassCard";
 import {
   TextColors,
   SemanticColors,
@@ -9,8 +9,13 @@ import {
   FontSize,
   Space,
   Radius,
-} from '@/constants/tokens';
-import type { DetailedTransaction } from '../hooks/useTransactionsData';
+  FontWeight,
+  TailwindColors,
+} from "@/constants/tokens";
+import type { DetailedTransaction } from "../hooks/useTransactionsData";
+import { Card } from "@/components/ui/Card";
+import { ArrowDownLeft, ArrowUpRight } from "lucide-react-native";
+import { Badge } from "@/components/ui/Badge";
 
 // ============================================================
 // TransactionList
@@ -21,28 +26,74 @@ interface TransactionListProps {
   onSelect: (transaction: DetailedTransaction) => void;
 }
 
-export default function TransactionList({ transactions, onSelect }: TransactionListProps) {
+export default function TransactionList({
+  transactions,
+  onSelect,
+}: TransactionListProps) {
   const formatCurrency = (val: number) => {
     const isNegative = val < 0;
     const absVal = Math.abs(val);
-    const formatted = absVal.toLocaleString('en-PH', {
+    const formatted = absVal.toLocaleString("en-PH", {
       minimumFractionDigits: 2,
       maximumFractionDigits: 2,
     });
-    return `${isNegative ? '- ' : ''}₱ ${formatted}`;
+    return `${isNegative ? "- " : ""}₱ ${formatted}`;
   };
 
   return (
     <View style={styles.container}>
       {transactions.map((tx) => {
         const isNegative = tx.amount < 0;
-        const amountColor = isNegative ? SemanticColors.danger : SemanticColors.success;
+        const typeColor = isNegative
+          ? {
+              default: TailwindColors.red.DEFAULT,
+              opacity20: TailwindColors.red[20],
+            }
+          : {
+              default: TailwindColors.green.DEFAULT,
+              opacity20: TailwindColors.red[20],
+            };
 
         return (
           <View key={tx.id} style={styles.cardWrapper}>
-            <GlassCard variant="compact" onPress={() => onSelect(tx)}>
+            <Card
+              pressable
+              style={{ flexDirection: "row" }}
+              onPress={() => onSelect(tx)}>
+              {/* Icon */}
+              <View
+                style={[styles.icon, { backgroundColor: typeColor.opacity20 }]}>
+                {tx.type === "Cash In" ? (
+                  <ArrowDownLeft color={typeColor.default} />
+                ) : (
+                  <ArrowUpRight color={typeColor.default} />
+                )}
+              </View>
+
+              {/* Info */}
+              <View style={styles.info}>
+                <Text style={styles.name}>{tx.name}</Text>
+
+                <View style={styles.typeAndDate}>
+                  <Badge
+                    title={tx.type}
+                    variant={tx.type === "Cash In" ? "success" : "danger"}
+                  />
+                  <Text style={styles.dateTime}>{tx.time}</Text>
+                </View>
+              </View>
+
+              {/* Amount */}
+              <View style={styles.amountContainer}>
+                <Text style={[styles.amount, { color: typeColor.default }]}>
+                  {formatCurrency(tx.amount)}
+                </Text>
+                <Text style={styles.fee}>Fee: ₱{tx.fee}</Text>
+              </View>
+            </Card>
+            {/* <GlassCard variant="compact" onPress={() => onSelect(tx)}>
               <View style={styles.row}>
-                {/* Left Column */}
+                
                 <View style={styles.leftCol}>
                   <Text style={styles.name}>{tx.name}</Text>
                   <View style={styles.detailsRow}>
@@ -57,17 +108,15 @@ export default function TransactionList({ transactions, onSelect }: TransactionL
                   </View>
                 </View>
 
-                {/* Right Column */}
+                
                 <View style={styles.rightCol}>
                   <Text style={[styles.amount, { color: amountColor }]}>
                     {formatCurrency(tx.amount)}
                   </Text>
-                  <Text style={styles.feeText}>
-                    FEE: ₱{tx.fee}
-                  </Text>
+                  <Text style={styles.feeText}>FEE: ₱{tx.fee}</Text>
                 </View>
               </View>
-            </GlassCard>
+            </GlassCard> */}
           </View>
         );
       })}
@@ -81,28 +130,68 @@ const styles = StyleSheet.create({
     marginBottom: Space.xl,
   },
   cardWrapper: {
-    width: '100%',
+    width: "100%",
   },
+  icon: {
+    height: 44,
+    width: 44,
+    justifyContent: "center",
+    alignItems: "center",
+
+    borderRadius: 12,
+  },
+  info: {
+    gap: 4,
+    position: "relative",
+    alignSelf: "flex-start",
+    marginRight: "auto",
+  },
+  name: {
+    color: TextColors.primary.DEFAULT,
+    fontWeight: FontWeight.semibold,
+  },
+  typeAndDate: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
+  },
+  dateTime: {
+    color: TextColors.primary[50],
+    fontSize: FontSize.xs,
+  },
+  amountContainer: {
+    alignItems: "flex-end",
+  },
+  amount: {
+    fontSize: FontSize.base,
+    fontWeight: FontWeight.bold,
+  },
+  fee: {
+    color: TextColors.primary[50],
+    fontSize: FontSize.xs,
+    fontWeight: FontWeight.medium,
+  },
+  /*
   row: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "center",
   },
   leftCol: {
     flex: 1,
   },
   rightCol: {
-    alignItems: 'flex-end',
+    alignItems: "flex-end",
   },
   name: {
     fontSize: FontSize.body,
-    fontWeight: 'bold',
-    color: TextColors.primary,
+    fontWeight: "bold",
+    color: TextColors.primary.DEFAULT,
     marginBottom: Space.xs,
   },
   detailsRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
+    flexDirection: "row",
+    alignItems: "center",
   },
   detailsText: {
     fontSize: FontSize.label,
@@ -117,17 +206,18 @@ const styles = StyleSheet.create({
   },
   smsText: {
     fontSize: FontSize.subtext,
-    fontFamily: 'Bungee',
+    fontFamily: "Bungee",
     color: TextColors.inverse,
   },
   amount: {
-    fontFamily: 'Bungee',
+    fontFamily: "Bungee",
     fontSize: FontSize.body,
     marginBottom: Space.xs,
   },
   feeText: {
     fontSize: FontSize.label,
     color: TextColors.secondary,
-    textTransform: 'uppercase',
+    textTransform: "uppercase",
   },
+  */
 });
