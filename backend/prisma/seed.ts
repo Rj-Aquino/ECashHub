@@ -28,7 +28,7 @@ async function main() {
   const user = await prisma.user.create({
     data: {
       fullName: 'John Dela Cruz',
-      mobileNumber: '+639123456789',
+      mobileNumber: '+639763220879',
       passwordHash: hashPassword('password123'),
       role: 'STORE_OWNER',
       accountStatus: 'ACTIVE',

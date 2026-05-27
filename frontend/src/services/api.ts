@@ -176,6 +176,9 @@ export const api = {
   getProfileData: (): Promise<ProfileData> =>
     get('/profile'),
 
+  updateProfileData: (updated: { name: string; storeName: string }): Promise<ProfileData> =>
+    put('/profile', { fullName: updated.name, storeName: updated.storeName }),
+
   updateProfilePermission: (granted: 'GRANTED' | 'DENIED'): Promise<ProfileData> =>
     patch('/profile/permission', { smsPermission: granted }),
 

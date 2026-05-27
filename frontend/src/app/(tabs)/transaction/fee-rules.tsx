@@ -1,16 +1,16 @@
 import React, { useState } from "react";
-import { View, StyleSheet, ScrollView } from "react-native";
+import { View, StyleSheet, Text } from "react-native";
 import { useRouter } from "expo-router";
 
 import AppBaseLayout from "@/components/layout/AppBaseLayout";
-import AuthButton from "@/components/ui/AuthButton";
 import RuleCard from "./components/RuleCard";
 import RuleFormModal from "./components/RuleFormModal";
 import useFeeRules, { FeeRule } from "./hooks/useFeeRules";
+import BaseModal from "@/components/ui/BaseModal";
 
-import { Primary, Space, TextColors } from "@/constants/tokens";
-import { Button, ButtonTitle } from "@/components/ui/Button";
-import { Plus } from "lucide-react-native";
+import { Space, TextColors, TailwindColors } from "@/constants/tokens";
+import { Button, ButtonTitle, ButtonGroup } from "@/components/ui/Button";
+import { Plus, Trash2 } from "lucide-react-native";
 
 // ============================================================
 // FeeRulesScreen
@@ -20,8 +20,11 @@ export default function FeeRulesScreen() {
   const router = useRouter();
   const { rules, addRule, editRule, deleteRule } = useFeeRules();
 
+  // State Management
   const [modalVisible, setModalVisible] = useState(false);
   const [editingRule, setEditingRule] = useState<FeeRule | null>(null);
+  const [isDeleteModalVisible, setIsDeleteModalVisible] = useState(false);
+  const [deleteTargetId, setDeleteTargetId] = useState<string | null>(null);
 
   const openAddModal = () => {
     setEditingRule(null);
@@ -31,6 +34,19 @@ export default function FeeRulesScreen() {
   const openEditModal = (rule: FeeRule) => {
     setEditingRule(rule);
     setModalVisible(true);
+  };
+
+  const openDeleteConfirm = (id: string) => {
+    setDeleteTargetId(id);
+    setIsDeleteModalVisible(true);
+  };
+
+  const handleConfirmDelete = () => {
+    if (deleteTargetId) {
+      deleteRule(deleteTargetId);
+    }
+    setIsDeleteModalVisible(false);
+    setDeleteTargetId(null);
   };
 
   const handleSave = (min: number, max: number | null, fee: number) => {
@@ -45,7 +61,6 @@ export default function FeeRulesScreen() {
     <AppBaseLayout
       title="Fee Rules"
       description="Manage transaction fee structures"
-      // headerRight="Digital Wallet Services Fees"
       onBack={() => router.back()}
       scrollable
       contentStyle={styles.content}>
@@ -55,28 +70,35 @@ export default function FeeRulesScreen() {
             key={rule.id}
             rule={rule}
             onEdit={() => openEditModal(rule)}
-            onDelete={() => deleteRule(rule.id)}
+            onDelete={() => openDeleteConfirm(rule.id)}
           />
         ))}
       </View>
 
       <Button size="lg" style={styles.addButton} onPress={openAddModal}>
         <Plus color={TextColors.primary.DEFAULT} />
-        {/* <ButtonTitle>Add New Rule</ButtonTitle> */}
       </Button>
 
-      {/* <View style={styles.footer}>
-        <Button variant="outline">
-          <Plus size={18} color={Primary.default} />
-          <ButtonTitle>Add New Rule</ButtonTitle>
-        </Button>
-        <AuthButton
-          title="+ Add New Rule"
-          variant="outline"
-          onPress={openAddModal}
-        />
-      </View> */}
+      {/* Delete Confirmation Modal */}
+      <BaseModal
+        visible={isDeleteModalVisible}
+        onClose={() => setIsDeleteModalVisible(false)}
+        title="Confirm Delete"
+      >
+        <Text style={{ marginBottom: Space.sm, textAlign: 'center', color: TextColors.primary.DEFAULT }}>
+          Are you sure you want to delete this fee rule?
+        </Text>
+        <ButtonGroup style={{ width: '100%', flexDirection: 'row', gap: Space.md }}>
+          <Button variant="outline" style={{ flex: 1 }} onPress={() => setIsDeleteModalVisible(false)}>
+            <ButtonTitle>Cancel</ButtonTitle>
+          </Button>
+          <Button style={{ flex: 1, backgroundColor: '#EF4444' }} onPress={handleConfirmDelete}>
+            <ButtonTitle style={{ color: '#FFFFFF' }}>Delete</ButtonTitle>
+          </Button>
+        </ButtonGroup>
+      </BaseModal>
 
+      {/* Edit Modal */}
       <RuleFormModal
         visible={modalVisible}
         ruleToEdit={editingRule}
@@ -98,12 +120,8 @@ const styles = StyleSheet.create({
   },
   addButton: {
     alignSelf: "flex-start",
-
     position: "absolute",
     bottom: 32,
     right: 16,
-  },
-  footer: {
-    paddingHorizontal: Space.sm,
   },
 });

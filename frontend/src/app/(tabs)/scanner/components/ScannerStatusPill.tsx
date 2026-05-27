@@ -8,7 +8,7 @@ import Animated, {
   withTiming,
   interpolate,
 } from 'react-native-reanimated';
-import { CheckCircle2, AlertTriangle, ScanLine } from 'lucide-react-native';
+import { CheckCircle2, AlertTriangle, ScanLine, FileX } from 'lucide-react-native';
 import { MatchStatus } from '../hooks/useOcrProcessor';
 import {
   Radius,
@@ -26,7 +26,11 @@ export default function ScannerStatusPill({ status }: ScannerStatusPillProps) {
 
   useEffect(() => {
     // Dynamic pulse speed depending on match status
-    const duration = status === 'WAITING' ? 1200 : status === 'MISMATCH' ? 600 : 2000;
+    const duration =
+      status === 'WAITING' ? 1200
+      : status === 'MISMATCH' ? 600
+      : status === 'INVALID' ? 600
+      : 2000;
     pulse.value = withRepeat(
       withSequence(
         withTiming(1.0, { duration }),
@@ -54,6 +58,13 @@ export default function ScannerStatusPill({ status }: ScannerStatusPillProps) {
           glow: 'rgba(16, 185, 129, 0.4)',
           text: 'VERIFIED MATCH',
           icon: <CheckCircle2 size={16} color="#FFFFFF" />,
+        };
+      case 'INVALID':
+        return {
+          bg: '#F59E0B', // Amber warning
+          glow: 'rgba(245, 158, 11, 0.4)',
+          text: 'UNREADABLE RECEIPT',
+          icon: <FileX size={16} color="#FFFFFF" />,
         };
       case 'MISMATCH':
         return {

@@ -10,6 +10,8 @@ import ProfileActions from "./components/ProfileActions";
 import useProfileData from "./hooks/useProfileData";
 import BaseModal from "@/components/ui/BaseModal";
 import AuthButton from "@/components/ui/AuthButton";
+import AuthTextInput from "@/components/ui/AuthTextInput";
+import { api } from "@/services/api";
 
 import {
   TextColors,
@@ -22,9 +24,16 @@ import {
 import CardSection from "./components/CardSection";
 
 export default function ProfileScreen() {
-  const { data, loading } = useProfileData();
+  const { data, loading, refetch } = useProfileData();
   const router = useRouter();
   const [isLogoutModalVisible, setIsLogoutModalVisible] = useState(false);
+  const [isEditModalVisible, setIsEditModalVisible] = useState(false);
+
+  // Edit Profile Form State
+  const [editName, setEditName] = useState("");
+  const [editStoreName, setEditStoreName] = useState("");
+  const [saving, setSaving] = useState(false);
+  const [errorMsg, setErrorMsg] = useState("");
 
   if (loading || !data) {
     return (
@@ -38,13 +47,39 @@ export default function ProfileScreen() {
     <MoreHorizontal color={TextColors.primary.DEFAULT} size={28} />
   );
 
-  const formatCurrency = (val: number) =>
-    `₱ ${val.toLocaleString("en-PH", {
-      minimumFractionDigits: 2,
-      maximumFractionDigits: 2,
-    })}`;
+  const handleOpenEdit = () => {
+    setEditName(data.name);
+    setEditStoreName(data.storeName);
+    setErrorMsg("");
+    setIsEditModalVisible(true);
+  };
 
-  const formatNumber = (val: number) => val.toLocaleString("en-US");
+  const handleSaveProfile = async () => {
+    const trimmedName = editName.trim();
+    const trimmedStore = editStoreName.trim();
+
+    if (!trimmedName) {
+      setErrorMsg("Full Name is required");
+      return;
+    }
+    if (!trimmedStore) {
+      setErrorMsg("Store Name is required");
+      return;
+    }
+
+    try {
+      setSaving(true);
+      setErrorMsg("");
+      await api.updateProfileData({ name: trimmedName, storeName: trimmedStore });
+      refetch();
+      setIsEditModalVisible(false);
+    } catch (err: any) {
+      console.error("Failed to update profile:", err);
+      setErrorMsg(err.message || "Failed to update profile. Please try again.");
+    } finally {
+      setSaving(false);
+    }
+  };
 
   const handleLogoutConfirm = () => {
     setIsLogoutModalVisible(false);
@@ -60,34 +95,63 @@ export default function ProfileScreen() {
       <ProfileHeroCard name={data.name} plan={data.plan} />
       <CardSection data={data} />
 
-      {/* <View style={styles.infoContainer}>
-        <ProfileInfoRow
-          label="Total Profit"
-          value={formatCurrency(data.totalProfit)}
-          valueColor={SemanticColors.success}
-        />
-        <ProfileInfoRow
-          label="Transactions"
-          value={formatNumber(data.transactions)}
-        />
-        <ProfileInfoRow label="Member Since" value={data.memberSince} />
-        <ProfileInfoRow label="Store Name" value={data.storeName} />
-        <ProfileInfoRow
-          label="SMS Permission"
-          value={data.smsPermission}
-          valueColor={
-            data.smsPermission === "GRANTED"
-              ? SemanticColors.success
-              : SemanticColors.danger
-          }
-        />
-      </View> */}
-
       <ProfileActions
-        onEdit={() => console.log("Edit tapped")}
+        onEdit={handleOpenEdit}
         onLogOut={() => setIsLogoutModalVisible(true)}
       />
 
+      {/* Edit Profile Modal */}
+      <BaseModal
+        visible={isEditModalVisible}
+        onClose={() => !saving && setIsEditModalVisible(false)}
+        title="EDIT PROFILE">
+        <View style={styles.modalBody}>
+          <AuthTextInput
+            label="Full Name"
+            value={editName}
+            onChangeText={(t) => {
+              setEditName(t);
+              setErrorMsg("");
+            }}
+            placeholder="Enter your full name"
+            editable={!saving}
+          />
+
+          <AuthTextInput
+            label="Store Name"
+            value={editStoreName}
+            onChangeText={(t) => {
+              setEditStoreName(t);
+              setErrorMsg("");
+            }}
+            placeholder="Enter your store name"
+            editable={!saving}
+          />
+
+          {errorMsg ? (
+            <Text style={styles.errorText}>{errorMsg}</Text>
+          ) : null}
+
+          <View style={styles.modalActions}>
+            <AuthButton
+              title={saving ? "SAVING..." : "SAVE CHANGES"}
+              variant="primary"
+              onPress={handleSaveProfile}
+              disabled={saving}
+              style={styles.actionButton}
+            />
+            <AuthButton
+              title="CANCEL"
+              variant="outline"
+              onPress={() => setIsEditModalVisible(false)}
+              disabled={saving}
+              style={styles.actionButton}
+            />
+          </View>
+        </View>
+      </BaseModal>
+
+      {/* Log Out Modal */}
       <BaseModal
         visible={isLogoutModalVisible}
         onClose={() => setIsLogoutModalVisible(false)}
@@ -158,5 +222,11 @@ const styles = StyleSheet.create({
   },
   actionButton: {
     width: "100%",
+  },
+  errorText: {
+    fontSize: FontSize.body,
+    color: SemanticColors.danger,
+    textAlign: "center",
+    marginTop: -Space.xs,
   },
 });
