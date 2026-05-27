@@ -1,7 +1,7 @@
 import { Router, Request, Response, NextFunction } from 'express';
 import prisma from '../utils/prisma';
 import { verifyPassword, hashPassword } from '../utils/hash';
-import { sendSms } from '../services/vonage.service';
+import { sendSms } from '../services/sms.service';
 
 const router = Router();
 
