@@ -1,14 +1,16 @@
-import React, { useState } from 'react';
-import { View, StyleSheet, ScrollView } from 'react-native';
-import { useRouter } from 'expo-router';
+import React, { useState } from "react";
+import { View, StyleSheet, ScrollView } from "react-native";
+import { useRouter } from "expo-router";
 
-import AppBaseLayout from '@/components/layout/AppBaseLayout';
-import AuthButton from '@/components/ui/AuthButton';
-import RuleCard from './components/RuleCard';
-import RuleFormModal from './components/RuleFormModal';
-import useFeeRules, { FeeRule } from './hooks/useFeeRules';
+import AppBaseLayout from "@/components/layout/AppBaseLayout";
+import AuthButton from "@/components/ui/AuthButton";
+import RuleCard from "./components/RuleCard";
+import RuleFormModal from "./components/RuleFormModal";
+import useFeeRules, { FeeRule } from "./hooks/useFeeRules";
 
-import { Space } from '@/constants/tokens';
+import { Primary, Space, TextColors } from "@/constants/tokens";
+import { Button, ButtonTitle } from "@/components/ui/Button";
+import { Plus } from "lucide-react-native";
 
 // ============================================================
 // FeeRulesScreen
@@ -41,12 +43,12 @@ export default function FeeRulesScreen() {
 
   return (
     <AppBaseLayout
-      title="FEE RULES"
-      headerRight="Digital Wallet Services Fees"
+      title="Fee Rules"
+      description="Manage transaction fee structures"
+      // headerRight="Digital Wallet Services Fees"
       onBack={() => router.back()}
       scrollable
-      contentStyle={styles.content}
-    >
+      contentStyle={styles.content}>
       <View style={styles.listContainer}>
         {rules.map((rule) => (
           <RuleCard
@@ -58,13 +60,22 @@ export default function FeeRulesScreen() {
         ))}
       </View>
 
-      <View style={styles.footer}>
+      <Button size="lg" style={styles.addButton} onPress={openAddModal}>
+        <Plus color={TextColors.primary.DEFAULT} />
+        {/* <ButtonTitle>Add New Rule</ButtonTitle> */}
+      </Button>
+
+      {/* <View style={styles.footer}>
+        <Button variant="outline">
+          <Plus size={18} color={Primary.default} />
+          <ButtonTitle>Add New Rule</ButtonTitle>
+        </Button>
         <AuthButton
           title="+ Add New Rule"
           variant="outline"
           onPress={openAddModal}
         />
-      </View>
+      </View> */}
 
       <RuleFormModal
         visible={modalVisible}
@@ -79,10 +90,18 @@ export default function FeeRulesScreen() {
 const styles = StyleSheet.create({
   content: {
     paddingTop: Space.md,
-    paddingBottom: Space['4xl'],
+    paddingBottom: Space["4xl"],
   },
   listContainer: {
     marginBottom: Space.xl,
+    gap: 10,
+  },
+  addButton: {
+    alignSelf: "flex-start",
+
+    position: "absolute",
+    bottom: 32,
+    right: 16,
   },
   footer: {
     paddingHorizontal: Space.sm,

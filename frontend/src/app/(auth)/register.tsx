@@ -1,20 +1,23 @@
-import React from 'react';
-import { View, Text, Pressable, StyleSheet } from 'react-native';
+import React from "react";
+import { View, Text, Pressable, StyleSheet } from "react-native";
 
-import AuthBaseLayout from '@/components/layout/AuthBaseLayout';
-import AuthTextInput from '@/components/ui/AuthTextInput';
-import AuthButton from '@/components/ui/AuthButton';
-import useRegister from './hooks/useRegister';
+import AuthBaseLayout from "@/components/layout/AuthBaseLayout";
+import AuthTextInput from "@/components/ui/AuthTextInput";
+import AuthButton from "@/components/ui/AuthButton";
+import useRegister from "./hooks/useRegister";
 
 import {
-  AccentColors,
   TextColors,
   FontSize,
   FontWeight,
   Space,
   Radius,
   SurfaceColors,
-} from '@/constants/tokens';
+  Primary,
+  TailwindColors,
+} from "@/constants/tokens";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/Card";
+import { ChevronRight, Phone } from "lucide-react-native";
 
 // ============================================================
 // Register Screen — REGISTER YOUR ACCOUNT
@@ -44,48 +47,62 @@ export default function RegisterScreen() {
       style={[
         styles.sendCodeButton,
         cooldown > 0 && styles.sendCodeButtonDisabled,
-      ]}
-    >
+      ]}>
       <Text
         style={[
           styles.sendCodeText,
           cooldown > 0 && styles.sendCodeTextDisabled,
-        ]}
-      >
-        {cooldown > 0 ? `Resend (${cooldown}s)` : codeSent ? 'Resend' : 'Send Code'}
+        ]}>
+        {cooldown > 0
+          ? `Resend (${cooldown}s)`
+          : codeSent
+            ? "Resend"
+            : "Send Code"}
       </Text>
     </Pressable>
   );
 
   return (
     <AuthBaseLayout
-      heading="REGISTER YOUR ACCOUNT"
+      // heading="REGISTER YOUR ACCOUNT"
       footerText="Already have an account?"
       footerLinkText="Login Now"
-      onFooterLinkPress={navigateToLogin}
-    >
-      {/* ── Phone Number with Send Code button ──── */}
-      <AuthTextInput
-        label="Phone Number (+63)"
-        value={phoneNumber}
-        onChangeText={setPhoneNumber}
-        placeholder="+639XX XXX XXXX"
-        keyboardType="phone-pad"
-        rightElement={sendCodeButton}
-        errorMessage={errors.phone}
-      />
+      onFooterLinkPress={navigateToLogin}>
+      <Card style={{ padding: 24, marginTop: 16 }}>
+        <CardHeader>
+          <CardTitle>Register your account</CardTitle>
+        </CardHeader>
+        <CardContent>
+          {/* ── Phone Number with Send Code button ──── */}
+          <AuthTextInput
+            icon={
+              <Phone
+                size={16}
+                color={
+                  !errors.phone ? Primary.default : TailwindColors.red.DEFAULT
+                }
+              />
+            }
+            label="Phone Number (+63)"
+            value={phoneNumber}
+            onChangeText={setPhoneNumber}
+            placeholder="+639XX XXX XXXX"
+            keyboardType="phone-pad"
+            rightElement={sendCodeButton}
+            errorMessage={errors.phone}
+          />
 
-      {/* ── OTP ───────────────────────────────────── */}
-      <AuthTextInput
-        label="OTP"
-        value={otp}
-        onChangeText={setOtp}
-        placeholder="Enter 6-digit OTP code"
-        keyboardType="number-pad"
-        maxLength={6}
-        showToggle
-        errorMessage={errors.otp}
-      />
+          {/* ── OTP ───────────────────────────────────── */}
+          <AuthTextInput
+            label="OTP"
+            value={otp}
+            onChangeText={setOtp}
+            placeholder="Enter 6-digit OTP code"
+            keyboardType="number-pad"
+            maxLength={6}
+            showToggle
+            errorMessage={errors.otp}
+          />
 
       {/* ── API Error ──────────────────────────────── */}
       {errors.api ? (
@@ -94,13 +111,17 @@ export default function RegisterScreen() {
         </View>
       ) : null}
 
-      {/* ── Next Button ───────────────────────────── */}
-      <AuthButton
-        title="NEXT"
-        onPress={handleNext}
-        loading={loading}
-        style={styles.actionButton}
-      />
+          {/* ── Next Button ───────────────────────────── */}
+          <AuthButton
+            icon={<ChevronRight size={16} color={TextColors.primary.DEFAULT} />}
+            title="Next"
+            onPress={handleNext}
+            loading={loading}
+            style={styles.actionButton}
+            rowDirection="row-reverse"
+          />
+        </CardContent>
+      </Card>
     </AuthBaseLayout>
   );
 }
@@ -121,7 +142,7 @@ const styles = StyleSheet.create({
   sendCodeText: {
     fontSize: FontSize.label,
     fontWeight: FontWeight.bold,
-    color: TextColors.primary,
+    color: TextColors.primary.DEFAULT,
   },
   sendCodeTextDisabled: {
     color: TextColors.secondary,

@@ -1,4 +1,4 @@
-import React from 'react';
+import React from "react";
 import {
   Pressable,
   Text,
@@ -6,7 +6,9 @@ import {
   StyleSheet,
   type ViewStyle,
   type StyleProp,
-} from 'react-native';
+  View,
+  ViewProps,
+} from "react-native";
 
 import {
   TextColors,
@@ -15,7 +17,8 @@ import {
   FontWeight,
   Space,
   Radius,
-} from '@/constants/tokens';
+  Primary,
+} from "@/constants/tokens";
 
 // ============================================================
 // AuthButton — Action button for authentication screens
@@ -27,9 +30,9 @@ import {
 //   <AuthButton title="Cancel" onPress={handleCancel} variant="outline" />
 // ============================================================
 
-const BUTTON_BG = '#1E6FD9';
-const BUTTON_BG_PRESSED = '#1A5FBB';
-const BUTTON_BG_DISABLED = 'rgba(30, 111, 217, 0.5)';
+const BUTTON_BG = "#1E6FD9";
+const BUTTON_BG_PRESSED = "#1A5FBB";
+const BUTTON_BG_DISABLED = "rgba(30, 111, 217, 0.5)";
 
 export interface AuthButtonProps {
   /** Button label text */
@@ -45,10 +48,14 @@ export interface AuthButtonProps {
   disabled?: boolean;
 
   /** Visual variant */
-  variant?: 'primary' | 'outline' | 'danger';
+  variant?: "primary" | "outline" | "danger";
 
   /** Additional styles for the button container */
   style?: StyleProp<ViewStyle>;
+
+  icon?: React.ReactNode;
+
+  rowDirection?: "row" | "row-reverse";
 }
 
 export default function AuthButton({
@@ -56,13 +63,15 @@ export default function AuthButton({
   onPress,
   loading = false,
   disabled = false,
-  variant = 'primary',
+  variant = "primary",
   style,
+  icon,
+  rowDirection = "row",
 }: AuthButtonProps) {
   const isDisabled = disabled || loading;
 
-  const isPrimary = variant === 'primary';
-  const isDanger = variant === 'danger';
+  const isPrimary = variant === "primary";
+  const isDanger = variant === "danger";
 
   const getContainerStyle = () => {
     if (isPrimary) {
@@ -100,23 +109,29 @@ export default function AuthButton({
         getContainerStyle(),
         pressed && !isDisabled && getPressedStyle(),
         style,
-      ]}
-    >
+      ]}>
       {loading ? (
         <ActivityIndicator
           size="small"
-          color={isPrimary || isDanger ? TextColors.primary : AccentColors.default}
+          color={
+            isPrimary || isDanger
+              ? TextColors.primary.DEFAULT
+              : AccentColors.default
+          }
         />
       ) : (
-        <Text
-          style={[
-            styles.text,
-            getTextStyle(),
-            isDisabled && styles.disabledText,
-          ]}
-        >
-          {title}
-        </Text>
+        <View style={[styles.content, { flexDirection: rowDirection }]}>
+          {icon}
+
+          <Text
+            style={[
+              styles.text,
+              getTextStyle(),
+              isDisabled && styles.disabledText,
+            ]}>
+            {title}
+          </Text>
+        </View>
       )}
     </Pressable>
   );
@@ -127,15 +142,20 @@ export default function AuthButton({
 const styles = StyleSheet.create({
   base: {
     height: 52,
-    borderRadius: Radius.md,
-    alignItems: 'center',
-    justifyContent: 'center',
-    paddingHorizontal: Space['2xl'],
+    borderRadius: 20,
+    alignItems: "center",
+    justifyContent: "center",
+    paddingHorizontal: Space["2xl"],
+  },
+
+  content: {
+    alignItems: "center",
+    gap: Space.sm,
   },
 
   // Primary variant
   primary: {
-    backgroundColor: BUTTON_BG,
+    backgroundColor: Primary.default,
   },
   primaryPressed: {
     backgroundColor: BUTTON_BG_PRESSED,
@@ -146,26 +166,26 @@ const styles = StyleSheet.create({
 
   // Outline variant
   outline: {
-    backgroundColor: 'transparent',
+    backgroundColor: "transparent",
     borderWidth: 1,
     borderColor: AccentColors.default,
   },
   outlinePressed: {
-    backgroundColor: 'rgba(34, 211, 238, 0.08)',
+    backgroundColor: "rgba(34, 211, 238, 0.08)",
   },
   outlineDisabled: {
-    borderColor: 'rgba(34, 211, 238, 0.3)',
+    borderColor: "rgba(34, 211, 238, 0.3)",
   },
 
   // Danger variant
   danger: {
-    backgroundColor: '#EF4444',
+    backgroundColor: "#EF4444",
   },
   dangerPressed: {
-    backgroundColor: '#DC2626',
+    backgroundColor: "#DC2626",
   },
   dangerDisabled: {
-    backgroundColor: 'rgba(239, 68, 68, 0.5)',
+    backgroundColor: "rgba(239, 68, 68, 0.5)",
   },
 
   // Text
@@ -175,13 +195,13 @@ const styles = StyleSheet.create({
     letterSpacing: 1.5,
   },
   primaryText: {
-    color: TextColors.primary,
+    color: TextColors.primary.DEFAULT,
   },
   outlineText: {
     color: AccentColors.default,
   },
   dangerText: {
-    color: TextColors.primary,
+    color: TextColors.primary.DEFAULT,
   },
   disabledText: {
     opacity: 0.6,

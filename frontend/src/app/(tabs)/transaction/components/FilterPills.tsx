@@ -1,5 +1,5 @@
-import React from 'react';
-import { View, Text, StyleSheet, Pressable } from 'react-native';
+import React from "react";
+import { View, Text, StyleSheet, Pressable } from "react-native";
 
 import {
   TextColors,
@@ -9,13 +9,15 @@ import {
   Radius,
   FontSize,
   FontWeight,
-} from '@/constants/tokens';
+  Primary,
+  CardColor,
+} from "@/constants/tokens";
 
 // ============================================================
 // FilterPills
 // ============================================================
 
-export type FilterOption = 'ALL' | 'CASH IN' | 'CASH OUT';
+export type FilterOption = "all" | "cash in" | "cash out";
 
 interface FilterPillsProps {
   options: FilterOption[];
@@ -23,7 +25,11 @@ interface FilterPillsProps {
   onSelect: (option: FilterOption) => void;
 }
 
-export default function FilterPills({ options, selected, onSelect }: FilterPillsProps) {
+export default function FilterPills({
+  options,
+  selected,
+  onSelect,
+}: FilterPillsProps) {
   return (
     <View style={styles.container}>
       {options.map((option) => {
@@ -35,14 +41,12 @@ export default function FilterPills({ options, selected, onSelect }: FilterPills
             style={[
               styles.pill,
               isActive ? styles.pillActive : styles.pillInactive,
-            ]}
-          >
+            ]}>
             <Text
               style={[
                 styles.text,
                 isActive ? styles.textActive : styles.textInactive,
-              ]}
-            >
+              ]}>
               {option}
             </Text>
           </Pressable>
@@ -54,32 +58,34 @@ export default function FilterPills({ options, selected, onSelect }: FilterPills
 
 const styles = StyleSheet.create({
   container: {
-    flexDirection: 'row',
+    flexDirection: "row",
+    flexWrap: "wrap",
     gap: Space.md,
     marginBottom: Space.lg,
   },
   pill: {
-    paddingHorizontal: Space.xl,
+    paddingHorizontal: Space.lg,
     paddingVertical: Space.sm,
-    borderRadius: Radius.full,
+    borderRadius: 12,
     borderWidth: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
+    alignItems: "center",
+    justifyContent: "center",
   },
   pillActive: {
-    backgroundColor: 'rgba(45, 142, 255, 0.2)', // AccentColors.opacity20 fallback
-    borderColor: AccentColors.default,
+    backgroundColor: Primary.default,
   },
   pillInactive: {
-    backgroundColor: 'transparent',
-    borderColor: BorderColors.default,
+    backgroundColor: CardColor.background,
+    borderColor: CardColor.border,
   },
   text: {
-    fontFamily: 'Bungee',
-    fontSize: FontSize.subtext,
+    fontFamily: "Bungee",
+    fontSize: FontSize.sm,
+    fontWeight: FontWeight.medium,
+    textTransform: "capitalize",
   },
   textActive: {
-    color: TextColors.primary,
+    color: TextColors.primary.DEFAULT,
   },
   textInactive: {
     color: TextColors.secondary,

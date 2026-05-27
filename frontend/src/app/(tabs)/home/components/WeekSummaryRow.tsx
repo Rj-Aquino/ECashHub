@@ -1,14 +1,14 @@
-import React from 'react';
-import { View, Text, StyleSheet } from 'react-native';
+import React from "react";
+import { View, Text, StyleSheet } from "react-native";
 
-import GlassCard from '@/components/ui/GlassCard';
+import GlassCard from "@/components/ui/GlassCard";
 import {
   TextColors,
   SemanticColors,
   FontSize,
   FontWeight,
   Space,
-} from '@/constants/tokens';
+} from "@/constants/tokens";
 
 // ============================================================
 // WeekSummaryRow
@@ -26,12 +26,12 @@ export default function WeekSummaryRow({
   avgPerDay,
 }: WeekSummaryRowProps) {
   const formatCurrency = (val: number) =>
-    val.toLocaleString('en-PH', {
+    val.toLocaleString("en-PH", {
       minimumFractionDigits: 2,
       maximumFractionDigits: 2,
     });
 
-  const formatNumber = (val: number) => val.toLocaleString('en-US');
+  const formatNumber = (val: number) => val.toLocaleString("en-US");
 
   return (
     <View style={styles.container}>
@@ -68,7 +68,7 @@ export default function WeekSummaryRow({
 
 const styles = StyleSheet.create({
   container: {
-    flexDirection: 'row',
+    flexDirection: "row",
     gap: Space.sm,
     marginBottom: Space.lg,
   },
@@ -76,15 +76,15 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   value: {
-    fontFamily: 'Bungee',
+    fontFamily: "Bungee",
     fontSize: FontSize.body,
-    color: TextColors.primary,
+    color: TextColors.primary.DEFAULT,
     marginBottom: Space.xs,
   },
   label: {
     fontSize: FontSize.subtext,
     fontWeight: FontWeight.bold,
-    color: TextColors.primary,
-    textTransform: 'uppercase',
+    color: TextColors.primary.DEFAULT,
+    textTransform: "uppercase",
   },
 });

@@ -1,17 +1,17 @@
-import React, { useState, useEffect } from 'react';
-import { View, Text, StyleSheet, Modal, Pressable, Switch } from 'react-native';
+import React, { useState, useEffect } from "react";
+import { View, Text, StyleSheet, Modal, Pressable, Switch } from "react-native";
 
-import GlassCard from '@/components/ui/GlassCard';
-import AuthTextInput from '@/components/ui/AuthTextInput';
-import AuthButton from '@/components/ui/AuthButton';
+import GlassCard from "@/components/ui/GlassCard";
+import AuthTextInput from "@/components/ui/AuthTextInput";
+import AuthButton from "@/components/ui/AuthButton";
 import {
   TextColors,
   SemanticColors,
   BorderColors,
   Space,
   FontSize,
-} from '@/constants/tokens';
-import type { FeeRule } from '../hooks/useFeeRules';
+} from "@/constants/tokens";
+import type { FeeRule } from "../hooks/useFeeRules";
 
 // ============================================================
 // RuleFormModal
@@ -21,7 +21,11 @@ interface RuleFormModalProps {
   visible: boolean;
   ruleToEdit: FeeRule | null;
   onClose: () => void;
-  onSave: (min: number, max: number | null, fee: number) => { error?: string; success?: boolean };
+  onSave: (
+    min: number,
+    max: number | null,
+    fee: number,
+  ) => { error?: string; success?: boolean };
 }
 
 export default function RuleFormModal({
@@ -30,11 +34,11 @@ export default function RuleFormModal({
   onClose,
   onSave,
 }: RuleFormModalProps) {
-  const [minAmount, setMinAmount] = useState('');
-  const [maxAmount, setMaxAmount] = useState('');
+  const [minAmount, setMinAmount] = useState("");
+  const [maxAmount, setMaxAmount] = useState("");
   const [isNoMax, setIsNoMax] = useState(false);
-  const [fee, setFee] = useState('');
-  const [errorMsg, setErrorMsg] = useState('');
+  const [fee, setFee] = useState("");
+  const [errorMsg, setErrorMsg] = useState("");
 
   // Populate form when editing an existing rule
   useEffect(() => {
@@ -43,7 +47,7 @@ export default function RuleFormModal({
         setMinAmount(ruleToEdit.minAmount.toString());
         if (ruleToEdit.maxAmount === null) {
           setIsNoMax(true);
-          setMaxAmount('');
+          setMaxAmount("");
         } else {
           setIsNoMax(false);
           setMaxAmount(ruleToEdit.maxAmount.toString());
@@ -51,12 +55,12 @@ export default function RuleFormModal({
         setFee(ruleToEdit.fee.toString());
       } else {
         // Reset for adding new rule
-        setMinAmount('');
-        setMaxAmount('');
+        setMinAmount("");
+        setMaxAmount("");
         setIsNoMax(false);
-        setFee('');
+        setFee("");
       }
-      setErrorMsg('');
+      setErrorMsg("");
     }
   }, [visible, ruleToEdit]);
 
@@ -65,8 +69,12 @@ export default function RuleFormModal({
     const parsedMax = isNoMax ? null : parseFloat(maxAmount);
     const parsedFee = parseFloat(fee);
 
-    if (isNaN(parsedMin) || isNaN(parsedFee) || (!isNoMax && isNaN(parsedMax as number))) {
-      setErrorMsg('Please enter valid numeric values.');
+    if (
+      isNaN(parsedMin) ||
+      isNaN(parsedFee) ||
+      (!isNoMax && isNaN(parsedMax as number))
+    ) {
+      setErrorMsg("Please enter valid numeric values.");
       return;
     }
 
@@ -83,27 +91,24 @@ export default function RuleFormModal({
       visible={visible}
       transparent
       animationType="fade"
-      onRequestClose={onClose}
-    >
+      onRequestClose={onClose}>
       <View style={styles.backdrop}>
         <Pressable style={StyleSheet.absoluteFill} onPress={onClose} />
 
         <View style={styles.modalContent}>
           <GlassCard variant="elevated" glow>
             <Text style={styles.title}>
-              {ruleToEdit ? 'EDIT RULE' : 'ADD NEW RULE'}
+              {ruleToEdit ? "EDIT RULE" : "ADD NEW RULE"}
             </Text>
 
-            {errorMsg ? (
-              <Text style={styles.errorText}>{errorMsg}</Text>
-            ) : null}
+            {errorMsg ? <Text style={styles.errorText}>{errorMsg}</Text> : null}
 
             <AuthTextInput
               label="Minimum Amount (₱)"
               value={minAmount}
               onChangeText={(val) => {
-                setMinAmount(val.replace(/[^0-9.]/g, ''));
-                setErrorMsg('');
+                setMinAmount(val.replace(/[^0-9.]/g, ""));
+                setErrorMsg("");
               }}
               keyboardType="numeric"
               placeholder="e.g. 1"
@@ -114,7 +119,10 @@ export default function RuleFormModal({
               <Switch
                 value={isNoMax}
                 onValueChange={setIsNoMax}
-                trackColor={{ false: BorderColors.default, true: SemanticColors.success }}
+                trackColor={{
+                  false: BorderColors.default,
+                  true: SemanticColors.success,
+                }}
               />
             </View>
 
@@ -123,8 +131,8 @@ export default function RuleFormModal({
                 label="Maximum Amount (₱)"
                 value={maxAmount}
                 onChangeText={(val) => {
-                  setMaxAmount(val.replace(/[^0-9.]/g, ''));
-                  setErrorMsg('');
+                  setMaxAmount(val.replace(/[^0-9.]/g, ""));
+                  setErrorMsg("");
                 }}
                 keyboardType="numeric"
                 placeholder="e.g. 100"
@@ -135,8 +143,8 @@ export default function RuleFormModal({
               label="Fee (₱)"
               value={fee}
               onChangeText={(val) => {
-                setFee(val.replace(/[^0-9.]/g, ''));
-                setErrorMsg('');
+                setFee(val.replace(/[^0-9.]/g, ""));
+                setErrorMsg("");
               }}
               keyboardType="numeric"
               placeholder="e.g. 5"
@@ -144,7 +152,11 @@ export default function RuleFormModal({
 
             <View style={styles.actions}>
               <View style={styles.btnWrapper}>
-                <AuthButton title="CANCEL" variant="outline" onPress={onClose} />
+                <AuthButton
+                  title="CANCEL"
+                  variant="outline"
+                  onPress={onClose}
+                />
               </View>
               <View style={styles.btnWrapper}>
                 <AuthButton title="SAVE" onPress={handleSave} />
@@ -160,39 +172,39 @@ export default function RuleFormModal({
 const styles = StyleSheet.create({
   backdrop: {
     flex: 1,
-    backgroundColor: 'rgba(0, 0, 0, 0.65)',
-    justifyContent: 'center',
-    alignItems: 'center',
+    backgroundColor: "rgba(0, 0, 0, 0.65)",
+    justifyContent: "center",
+    alignItems: "center",
   },
   modalContent: {
-    width: '90%',
+    width: "90%",
     maxWidth: 400,
   },
   title: {
-    fontFamily: 'Bungee',
+    fontFamily: "Bungee",
     fontSize: FontSize.pageHeader,
-    color: TextColors.primary,
-    textAlign: 'center',
+    color: TextColors.primary.DEFAULT,
+    textAlign: "center",
     marginBottom: Space.lg,
   },
   errorText: {
     color: SemanticColors.danger,
     marginBottom: Space.md,
-    textAlign: 'center',
+    textAlign: "center",
   },
   switchRow: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "center",
     marginBottom: Space.md,
     paddingHorizontal: Space.xs,
   },
   switchLabel: {
-    color: TextColors.primary,
+    color: TextColors.primary.DEFAULT,
     fontSize: FontSize.body,
   },
   actions: {
-    flexDirection: 'row',
+    flexDirection: "row",
     gap: Space.sm,
     marginTop: Space.md,
   },

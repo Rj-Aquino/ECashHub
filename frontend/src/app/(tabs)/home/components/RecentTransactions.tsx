@@ -1,17 +1,27 @@
-import React from 'react';
-import { View, Text, StyleSheet } from 'react-native';
-
-import GlassCard from '@/components/ui/GlassCard';
+import { Badge } from "@/components/ui/Badge";
+import { Card } from "@/components/ui/Card";
 import {
-  TextColors,
-  SemanticColors,
-  AccentColors,
+  Section,
+  SectionContent,
+  SectionHeader,
+  SectionTitle,
+} from "@/components/ui/Section";
+import {
   FontSize,
   FontWeight,
-  Space,
-  Radius,
-} from '@/constants/tokens';
-import type { Transaction } from '../hooks/useHomeData';
+  Primary,
+  TailwindColors,
+  TextColors,
+} from "@/constants/tokens";
+import {
+  ArrowDownLeft,
+  ArrowUpRight,
+  ChevronRight,
+  Maximize,
+} from "lucide-react-native";
+import { Pressable, StyleSheet, Text, View } from "react-native";
+import { Transaction } from "../hooks/useHomeData";
+import { formatCurrency } from "@/utils/formatCurrency";
 
 // ============================================================
 // RecentTransactions
@@ -19,115 +29,153 @@ import type { Transaction } from '../hooks/useHomeData';
 
 interface RecentTransactionsProps {
   transactions: Transaction[];
+  onActionPress?: () => void;
+  hideHeader?: boolean;
 }
 
-export default function RecentTransactions({ transactions }: RecentTransactionsProps) {
-  const formatCurrency = (val: number) => {
-    const isNegative = val < 0;
-    const absVal = Math.abs(val);
-    const formatted = absVal.toLocaleString('en-PH', {
-      minimumFractionDigits: 2,
-      maximumFractionDigits: 2,
-    });
-    return `${isNegative ? '- ' : ''}₱ ${formatted}`;
-  };
-
+export default function RecentTransactions({
+  transactions,
+  onActionPress,
+  hideHeader = false,
+}: RecentTransactionsProps) {
   return (
-    <View style={styles.container}>
-      {transactions.map((tx) => {
-        const isNegative = tx.amount < 0;
-        const amountColor = isNegative ? SemanticColors.danger : SemanticColors.success;
+    <Section>
+      {!hideHeader && (
+        <SectionHeader>
+          <SectionTitle>Recent</SectionTitle>
+          <Pressable style={styles.link} onPress={onActionPress}>
+            <Text style={styles.linkText}>See all</Text>
+            <ArrowUpRight size={16} color={Primary.default} />
+          </Pressable>
+        </SectionHeader>
+      )}
+      <SectionContent>
+        {transactions.map((tx) => {
+          const isNegative = tx.amount < 0;
+          const typeColor = isNegative
+            ? TailwindColors.red.DEFAULT
+            : TailwindColors.green.DEFAULT;
+          const avatarColor = isNegative
+            ? { bg: TailwindColors.red[20], border: TailwindColors.red[50] }
+            : {
+                bg: TailwindColors.green[20],
+                border: TailwindColors.green[50],
+              };
 
-        return (
-          <View key={tx.id} style={styles.cardWrapper}>
-            <GlassCard variant="compact">
-              <View style={styles.row}>
-                {/* Left Column */}
-                <View style={styles.leftCol}>
-                  <Text style={styles.name}>{tx.name}</Text>
-                  <View style={styles.detailsRow}>
-                    <Text style={styles.detailsText}>
-                      {tx.type} · {tx.time}
-                    </Text>
-                    {tx.hasSms && (
-                      <View style={styles.smsBadge}>
-                        <Text style={styles.smsText}>SMS</Text>
-                      </View>
+          return (
+            <Card style={styles.card} key={tx.id}>
+              {/* Avatar */}
+              <View
+                style={[
+                  styles.avatar,
+                  {
+                    backgroundColor: avatarColor.bg,
+                    borderColor: avatarColor.border,
+                  },
+                ]}>
+                <Text style={[styles.initialName, { color: typeColor }]}>
+                  {tx.name
+                    .split(" ")
+                    .slice(0, 2)
+                    .map((n) => n[0])
+                    .join("")}
+                </Text>
+              </View>
+
+              {/* Info */}
+              <View style={styles.info}>
+                <Text style={[styles.text, styles.name]}>{tx.name}</Text>
+
+                <View style={styles.typeDate}>
+                  <Badge
+                    variant={tx.type === "Cash In" ? "success" : "danger"}
+                    title={tx.type}
+                    style={{ flexDirection: "row-reverse" }}>
+                    {tx.type === "Cash In" ? (
+                      <ArrowDownLeft size={12} color={typeColor} />
+                    ) : (
+                      <ArrowUpRight size={12} color={typeColor} />
                     )}
-                  </View>
-                </View>
-
-                {/* Right Column */}
-                <View style={styles.rightCol}>
-                  <Text style={[styles.amount, { color: amountColor }]}>
-                    {formatCurrency(tx.amount)}
-                  </Text>
-                  <Text style={styles.feeText}>
-                    FEE: ₱{tx.fee}
-                  </Text>
+                  </Badge>
+                  <Text style={styles.dateTime}>8:59 AM</Text>
                 </View>
               </View>
-            </GlassCard>
-          </View>
-        );
-      })}
-    </View>
+
+              {/* Amount */}
+              <View style={styles.amountContainer}>
+                <Text style={[styles.amount, { color: typeColor }]}>
+                  {formatCurrency(tx.amount)}
+                </Text>
+                <Text style={[styles.text, styles.fee]}>Fee: ₱{tx.fee}</Text>
+              </View>
+            </Card>
+          );
+        })}
+      </SectionContent>
+    </Section>
   );
 }
-
 const styles = StyleSheet.create({
-  container: {
-    gap: Space.md,
-    marginBottom: Space.xl,
+  link: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 3,
   },
-  cardWrapper: {
-    width: '100%',
+  linkText: {
+    color: Primary.default,
+    fontSize: FontSize.sm,
+    fontWeight: FontWeight.semibold,
   },
-  row: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
+  card: {
+    flexDirection: "row",
   },
-  leftCol: {
-    flex: 1,
+  avatar: {
+    height: 44,
+    width: 44,
+
+    borderRadius: 16,
+    borderWidth: 1,
+
+    justifyContent: "center",
+    alignItems: "center",
   },
-  rightCol: {
-    alignItems: 'flex-end',
+  info: {
+    gap: 4,
+    position: "relative",
+    alignSelf: "flex-start",
+    marginRight: "auto",
+  },
+  text: {
+    color: TextColors.primary.DEFAULT,
+  },
+  initialName: {
+    fontSize: FontSize.base,
+    fontWeight: FontWeight.semibold,
+    textTransform: "uppercase",
   },
   name: {
-    fontSize: FontSize.body,
-    fontWeight: FontWeight.bold,
-    color: TextColors.primary,
-    marginBottom: Space.xs,
+    fontSize: FontSize.sm,
+    fontWeight: FontWeight.semibold,
   },
-  detailsRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
+  typeDate: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
   },
-  detailsText: {
-    fontSize: FontSize.label,
-    color: TextColors.secondary,
+  dateTime: {
+    color: TextColors.primary[50],
+    fontSize: FontSize.xs,
   },
-  smsBadge: {
-    marginLeft: Space.xs,
-    paddingHorizontal: 6,
-    paddingVertical: 2,
-    borderRadius: Radius.sm,
-    backgroundColor: AccentColors.default,
-  },
-  smsText: {
-    fontSize: FontSize.subtext,
-    fontFamily: 'Bungee',
-    color: TextColors.inverse,
+  amountContainer: {
+    alignItems: "flex-end",
   },
   amount: {
-    fontFamily: 'Bungee',
-    fontSize: FontSize.body,
-    marginBottom: Space.xs,
+    fontSize: FontSize.base,
+    fontWeight: FontWeight.bold,
   },
-  feeText: {
-    fontSize: FontSize.label,
-    color: TextColors.secondary,
-    textTransform: 'uppercase',
+  fee: {
+    color: TextColors.primary[50],
+    fontSize: FontSize.xs,
+    fontWeight: FontWeight.medium,
   },
 });

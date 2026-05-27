@@ -1,15 +1,31 @@
-import React, { useState, useMemo, useEffect } from 'react';
-import { View, Text, StyleSheet, ActivityIndicator, Pressable, TextInput, ScrollView } from 'react-native';
-import { useRouter, useLocalSearchParams } from 'expo-router';
-import { Settings, X, SlidersHorizontal, CheckSquare, Square } from 'lucide-react-native';
+import React, { useState, useMemo, useEffect } from "react";
+import {
+  View,
+  Text,
+  StyleSheet,
+  ActivityIndicator,
+  Pressable,
+  TextInput,
+  ScrollView,
+} from "react-native";
+import { useRouter, useLocalSearchParams } from "expo-router";
+import {
+  Settings,
+  X,
+  SlidersHorizontal,
+  CheckSquare,
+  Square,
+} from "lucide-react-native";
 
-import AppBaseLayout from '@/components/layout/AppBaseLayout';
-import FilterPills, { FilterOption } from './components/FilterPills';
-import TransactionList from './components/TransactionList';
-import TransactionModal from './components/TransactionModal';
-import BaseModal from '@/components/ui/BaseModal';
-import useTransactionsData, { DetailedTransaction } from './hooks/useTransactionsData';
-import useFeeRules from './hooks/useFeeRules';
+import AppBaseLayout from "@/components/layout/AppBaseLayout";
+import FilterPills, { FilterOption } from "./components/FilterPills";
+import TransactionList from "./components/TransactionList";
+import TransactionModal from "./components/TransactionModal";
+import BaseModal from "@/components/ui/BaseModal";
+import useTransactionsData, {
+  DetailedTransaction,
+} from "./hooks/useTransactionsData";
+import useFeeRules from "./hooks/useFeeRules";
 
 import {
   TextColors,
@@ -20,7 +36,7 @@ import {
   Radius,
   BorderColors,
   SemanticColors,
-} from '@/constants/tokens';
+} from "@/constants/tokens";
 
 // ============================================================
 // TransactionsScreen
@@ -30,24 +46,28 @@ export default function TransactionsScreen() {
   const { data, loading } = useTransactionsData();
   const { rules } = useFeeRules();
 
-  const [filter, setFilter] = useState<FilterOption>('ALL');
-  const [selectedTransaction, setSelectedTransaction] = useState<DetailedTransaction | null>(null);
+  const [filter, setFilter] = useState<FilterOption>("all");
+  const [selectedTransaction, setSelectedTransaction] =
+    useState<DetailedTransaction | null>(null);
 
   // Main filter states
-  const [appliedStartDate, setAppliedStartDate] = useState('');
-  const [appliedEndDate, setAppliedEndDate] = useState('');
+  const [appliedStartDate, setAppliedStartDate] = useState("");
+  const [appliedEndDate, setAppliedEndDate] = useState("");
   const [appliedRuleIds, setAppliedRuleIds] = useState<string[]>([]);
 
   // Filter modal visibility
   const [isFilterModalVisible, setIsFilterModalVisible] = useState(false);
 
   // Temporary filter states (within modal)
-  const [tempStartDate, setTempStartDate] = useState('');
-  const [tempEndDate, setTempEndDate] = useState('');
+  const [tempStartDate, setTempStartDate] = useState("");
+  const [tempEndDate, setTempEndDate] = useState("");
   const [tempRuleIds, setTempRuleIds] = useState<string[]>([]);
 
   const router = useRouter();
-  const params = useLocalSearchParams<{ minAmount?: string; maxAmount?: string }>();
+  const params = useLocalSearchParams<{
+    minAmount?: string;
+    maxAmount?: string;
+  }>();
   const minAmountParam = params.minAmount ? parseFloat(params.minAmount) : null;
   const maxAmountParam = params.maxAmount ? parseFloat(params.maxAmount) : null;
 
@@ -94,17 +114,17 @@ export default function TransactionsScreen() {
   const filteredTransactions = useMemo(() => {
     if (!data) return [];
     let result = data;
-    
-    if (filter !== 'ALL') {
-      result = result.filter((tx) => tx.type.toUpperCase() === filter);
+
+    if (filter !== "all") {
+      result = result.filter((tx) => tx.type.toLowerCase() === filter);
     }
 
     if (minAmountParam !== null && !isNaN(minAmountParam)) {
-      result = result.filter(tx => Math.abs(tx.amount) >= minAmountParam);
+      result = result.filter((tx) => Math.abs(tx.amount) >= minAmountParam);
     }
-    
+
     if (maxAmountParam !== null && !isNaN(maxAmountParam)) {
-      result = result.filter(tx => Math.abs(tx.amount) <= maxAmountParam);
+      result = result.filter((tx) => Math.abs(tx.amount) <= maxAmountParam);
     }
 
     // Custom Filters
@@ -112,18 +132,26 @@ export default function TransactionsScreen() {
     result = result.filter((tx) => matchesFeeRules(tx.amount));
 
     return result;
-  }, [data, filter, minAmountParam, maxAmountParam, appliedStartDate, appliedEndDate, appliedRuleIds]);
+  }, [
+    data,
+    filter,
+    minAmountParam,
+    maxAmountParam,
+    appliedStartDate,
+    appliedEndDate,
+    appliedRuleIds,
+  ]);
 
   const clearAllFilters = () => {
-    router.setParams({ minAmount: '', maxAmount: '' });
-    setAppliedStartDate('');
-    setAppliedEndDate('');
+    router.setParams({ minAmount: "", maxAmount: "" });
+    setAppliedStartDate("");
+    setAppliedEndDate("");
     setAppliedRuleIds([]);
   };
 
   // Preset Handlers
   const setPresetToday = () => {
-    const todayStr = new Date().toISOString().split('T')[0];
+    const todayStr = new Date().toISOString().split("T")[0];
     setTempStartDate(todayStr);
     setTempEndDate(todayStr);
   };
@@ -131,7 +159,7 @@ export default function TransactionsScreen() {
   const setPresetYesterday = () => {
     const yesterday = new Date();
     yesterday.setDate(yesterday.getDate() - 1);
-    const yesterdayStr = yesterday.toISOString().split('T')[0];
+    const yesterdayStr = yesterday.toISOString().split("T")[0];
     setTempStartDate(yesterdayStr);
     setTempEndDate(yesterdayStr);
   };
@@ -139,15 +167,15 @@ export default function TransactionsScreen() {
   const setPreset7Days = () => {
     const last7 = new Date();
     last7.setDate(last7.getDate() - 7);
-    const last7Str = last7.toISOString().split('T')[0];
-    const todayStr = new Date().toISOString().split('T')[0];
+    const last7Str = last7.toISOString().split("T")[0];
+    const todayStr = new Date().toISOString().split("T")[0];
     setTempStartDate(last7Str);
     setTempEndDate(todayStr);
   };
 
   const clearDates = () => {
-    setTempStartDate('');
-    setTempEndDate('');
+    setTempStartDate("");
+    setTempEndDate("");
   };
 
   // Rule Checkbox Handler
@@ -155,7 +183,7 @@ export default function TransactionsScreen() {
     setTempRuleIds((prev) =>
       prev.includes(ruleId)
         ? prev.filter((id) => id !== ruleId)
-        : [...prev, ruleId]
+        : [...prev, ruleId],
     );
   };
 
@@ -169,8 +197,8 @@ export default function TransactionsScreen() {
 
   // Reset Modal Filters
   const resetModalFilters = () => {
-    setTempStartDate('');
-    setTempEndDate('');
+    setTempStartDate("");
+    setTempEndDate("");
     setTempRuleIds([]);
   };
 
@@ -187,10 +215,9 @@ export default function TransactionsScreen() {
       <Text style={styles.headerRightText}>38 today</Text>
       <Pressable
         hitSlop={10}
-        onPress={() => router.push('/(tabs)/transaction/fee-rules')}
-        style={styles.settingsBtn}
-      >
-        <Settings color={TextColors.primary} size={20} />
+        onPress={() => router.push("/(tabs)/transaction/fee-rules")}
+        style={styles.settingsBtn}>
+        <Settings color={TextColors.primary.DEFAULT} size={20} />
       </Pressable>
     </View>
   );
@@ -198,31 +225,30 @@ export default function TransactionsScreen() {
   const hasActiveFilters =
     minAmountParam !== null ||
     maxAmountParam !== null ||
-    appliedStartDate !== '' ||
-    appliedEndDate !== '' ||
+    appliedStartDate !== "" ||
+    appliedEndDate !== "" ||
     appliedRuleIds.length > 0;
 
   return (
     <AppBaseLayout
-      title="TRANSACTIONS"
+      title="Transactions"
+      description="Track all your cash flow"
       headerRightElement={HeaderRight}
       scrollable
-      contentStyle={styles.contentStyle}
-    >
+      contentStyle={styles.contentStyle}>
       <FilterPills
-        options={['ALL', 'CASH IN', 'CASH OUT']}
+        options={["all", "cash in", "cash out"]}
         selected={filter}
         onSelect={setFilter}
       />
 
       <View style={styles.sectionHeader}>
         <View style={styles.sectionLabelRow}>
-          <Text style={styles.sectionLabel}>TODAY</Text>
+          <Text style={styles.sectionLabel}>Today</Text>
           <Pressable
             style={styles.filterBtn}
             onPress={() => setIsFilterModalVisible(true)}
-            hitSlop={8}
-          >
+            hitSlop={8}>
             <SlidersHorizontal color={AccentColors.default} size={15} />
             <Text style={styles.filterBtnText}>FILTER</Text>
           </Pressable>
@@ -231,10 +257,19 @@ export default function TransactionsScreen() {
         {hasActiveFilters && (
           <Pressable style={styles.filterChip} onPress={clearAllFilters}>
             <Text style={styles.filterChipText}>
-              {minAmountParam !== null || maxAmountParam !== null ? 'Range' : ''}
-              {appliedStartDate || appliedEndDate ? ' • Date' : ''}
-              {appliedRuleIds.length > 0 ? ` • Rules (${appliedRuleIds.length})` : ''}
-              {!(minAmountParam !== null || maxAmountParam !== null) && !appliedStartDate && !appliedEndDate && appliedRuleIds.length === 0 ? '' : ' Active'}
+              {minAmountParam !== null || maxAmountParam !== null
+                ? "Range"
+                : ""}
+              {appliedStartDate || appliedEndDate ? " • Date" : ""}
+              {appliedRuleIds.length > 0
+                ? ` • Rules (${appliedRuleIds.length})`
+                : ""}
+              {!(minAmountParam !== null || maxAmountParam !== null) &&
+              !appliedStartDate &&
+              !appliedEndDate &&
+              appliedRuleIds.length === 0
+                ? ""
+                : " Active"}
             </Text>
             <X size={14} color={TextColors.inverse} />
           </Pressable>
@@ -256,9 +291,10 @@ export default function TransactionsScreen() {
       <BaseModal
         visible={isFilterModalVisible}
         onClose={() => setIsFilterModalVisible(false)}
-        title="FILTER TRANSACTIONS"
-      >
-        <ScrollView style={styles.modalScroll} showsVerticalScrollIndicator={false}>
+        title="FILTER TRANSACTIONS">
+        <ScrollView
+          style={styles.modalScroll}
+          showsVerticalScrollIndicator={false}>
           {/* Date Picker Range Inputs */}
           <Text style={styles.modalSectionTitle}>DATE RANGE</Text>
           <View style={styles.dateInputsRow}>
@@ -295,8 +331,16 @@ export default function TransactionsScreen() {
             <Pressable style={styles.presetPill} onPress={setPreset7Days}>
               <Text style={styles.presetPillText}>7 DAYS</Text>
             </Pressable>
-            <Pressable style={[styles.presetPill, styles.presetPillClear]} onPress={clearDates}>
-              <Text style={[styles.presetPillText, { color: SemanticColors.danger }]}>CLEAR</Text>
+            <Pressable
+              style={[styles.presetPill, styles.presetPillClear]}
+              onPress={clearDates}>
+              <Text
+                style={[
+                  styles.presetPillText,
+                  { color: SemanticColors.danger },
+                ]}>
+                CLEAR
+              </Text>
             </Pressable>
           </View>
 
@@ -311,8 +355,7 @@ export default function TransactionsScreen() {
                 <Pressable
                   key={rule.id}
                   style={styles.checkboxRow}
-                  onPress={() => toggleRule(rule.id)}
-                >
+                  onPress={() => toggleRule(rule.id)}>
                   <View style={styles.checkboxIndicator}>
                     {isChecked ? (
                       <CheckSquare color={AccentColors.default} size={20} />
@@ -321,7 +364,9 @@ export default function TransactionsScreen() {
                     )}
                   </View>
                   <Text style={styles.checkboxText}>
-                    ₱ {rule.minAmount} - {rule.maxAmount ? `₱ ${rule.maxAmount}` : 'Above'} (Fee: ₱ {rule.fee})
+                    ₱ {rule.minAmount} -{" "}
+                    {rule.maxAmount ? `₱ ${rule.maxAmount}` : "Above"} (Fee: ₱{" "}
+                    {rule.fee})
                   </Text>
                 </Pressable>
               );
@@ -330,10 +375,14 @@ export default function TransactionsScreen() {
 
           {/* Actions Row */}
           <View style={styles.modalActionsRow}>
-            <Pressable style={[styles.actionBtn, styles.resetBtn]} onPress={resetModalFilters}>
+            <Pressable
+              style={[styles.actionBtn, styles.resetBtn]}
+              onPress={resetModalFilters}>
               <Text style={styles.resetBtnText}>RESET</Text>
             </Pressable>
-            <Pressable style={[styles.actionBtn, styles.applyBtn]} onPress={applyModalFilters}>
+            <Pressable
+              style={[styles.actionBtn, styles.applyBtn]}
+              onPress={applyModalFilters}>
               <Text style={styles.applyBtnText}>APPLY</Text>
             </Pressable>
           </View>
@@ -346,33 +395,33 @@ export default function TransactionsScreen() {
 const styles = StyleSheet.create({
   contentStyle: {
     paddingTop: Space.sm,
-    paddingBottom: Space['4xl'],
+    paddingBottom: Space["4xl"],
   },
   loadingContainer: {
     flex: 1,
     backgroundColor: BgColors.primary,
-    justifyContent: 'center',
-    alignItems: 'center',
+    justifyContent: "center",
+    alignItems: "center",
   },
   sectionHeader: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "center",
     marginBottom: Space.sm,
   },
   sectionLabelRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
+    flexDirection: "row",
+    alignItems: "center",
     gap: Space.md,
   },
   sectionLabel: {
-    fontFamily: 'Bungee',
+    fontFamily: "Bungee",
     fontSize: FontSize.sectionHeader,
-    color: TextColors.primary,
+    color: TextColors.primary.DEFAULT,
   },
   filterBtn: {
-    flexDirection: 'row',
-    alignItems: 'center',
+    flexDirection: "row",
+    alignItems: "center",
     gap: Space.xs,
     paddingHorizontal: Space.sm,
     paddingVertical: 4,
@@ -382,12 +431,12 @@ const styles = StyleSheet.create({
   },
   filterBtnText: {
     fontSize: FontSize.subtext,
-    fontFamily: 'Bungee',
+    fontFamily: "Bungee",
     color: AccentColors.default,
   },
   filterChip: {
-    flexDirection: 'row',
-    alignItems: 'center',
+    flexDirection: "row",
+    alignItems: "center",
     backgroundColor: AccentColors.default,
     paddingHorizontal: Space.sm,
     paddingVertical: 4,
@@ -396,16 +445,16 @@ const styles = StyleSheet.create({
   },
   filterChipText: {
     fontSize: FontSize.subtext,
-    fontFamily: 'Bungee',
+    fontFamily: "Bungee",
     color: TextColors.inverse,
   },
   headerRightContainer: {
-    flexDirection: 'row',
-    alignItems: 'center',
+    flexDirection: "row",
+    alignItems: "center",
   },
   headerRightText: {
     fontSize: FontSize.label,
-    fontWeight: '500',
+    fontWeight: "500",
     color: TextColors.secondary,
   },
   settingsBtn: {
@@ -415,14 +464,14 @@ const styles = StyleSheet.create({
     maxHeight: 400,
   },
   modalSectionTitle: {
-    fontFamily: 'Bungee',
+    fontFamily: "Bungee",
     fontSize: FontSize.body,
-    color: TextColors.primary,
+    color: TextColors.primary.DEFAULT,
     marginBottom: Space.md,
     marginTop: Space.xs,
   },
   dateInputsRow: {
-    flexDirection: 'row',
+    flexDirection: "row",
     gap: Space.md,
     marginBottom: Space.md,
   },
@@ -431,37 +480,37 @@ const styles = StyleSheet.create({
   },
   dateInputLabel: {
     fontSize: FontSize.subtext,
-    fontWeight: 'bold',
+    fontWeight: "bold",
     color: TextColors.secondary,
     marginBottom: Space.xs,
   },
   dateTextInput: {
-    backgroundColor: 'rgba(255, 255, 255, 0.05)',
+    backgroundColor: "rgba(255, 255, 255, 0.05)",
     borderWidth: 1,
     borderColor: BorderColors.default,
     borderRadius: Radius.sm,
     height: 44,
     paddingHorizontal: Space.sm,
-    color: TextColors.primary,
+    color: TextColors.primary.DEFAULT,
     fontSize: FontSize.body,
   },
   presetsRow: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
+    flexDirection: "row",
+    flexWrap: "wrap",
     gap: Space.sm,
     marginBottom: Space.lg,
   },
   presetPill: {
-    backgroundColor: 'rgba(255, 255, 255, 0.08)',
+    backgroundColor: "rgba(255, 255, 255, 0.08)",
     paddingHorizontal: Space.md,
     paddingVertical: 6,
     borderRadius: Radius.full,
   },
   presetPillClear: {
-    backgroundColor: 'rgba(248, 80, 80, 0.1)',
+    backgroundColor: "rgba(248, 80, 80, 0.1)",
   },
   presetPillText: {
-    fontFamily: 'Bungee',
+    fontFamily: "Bungee",
     fontSize: FontSize.subtext - 1,
     color: TextColors.secondary,
   },
@@ -475,8 +524,8 @@ const styles = StyleSheet.create({
     marginBottom: Space.xl,
   },
   checkboxRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
+    flexDirection: "row",
+    alignItems: "center",
     gap: Space.sm,
   },
   checkboxIndicator: {
@@ -484,10 +533,10 @@ const styles = StyleSheet.create({
   },
   checkboxText: {
     fontSize: FontSize.body,
-    color: TextColors.primary,
+    color: TextColors.primary.DEFAULT,
   },
   modalActionsRow: {
-    flexDirection: 'row',
+    flexDirection: "row",
     gap: Space.md,
     marginTop: Space.sm,
   },
@@ -495,15 +544,15 @@ const styles = StyleSheet.create({
     flex: 1,
     height: 48,
     borderRadius: Radius.sm,
-    alignItems: 'center',
-    justifyContent: 'center',
+    alignItems: "center",
+    justifyContent: "center",
   },
   resetBtn: {
     borderWidth: 1,
     borderColor: AccentColors.default,
   },
   resetBtnText: {
-    fontFamily: 'Bungee',
+    fontFamily: "Bungee",
     fontSize: FontSize.body,
     color: AccentColors.default,
   },
@@ -511,7 +560,7 @@ const styles = StyleSheet.create({
     backgroundColor: AccentColors.default,
   },
   applyBtnText: {
-    fontFamily: 'Bungee',
+    fontFamily: "Bungee",
     fontSize: FontSize.body,
     color: TextColors.inverse,
   },

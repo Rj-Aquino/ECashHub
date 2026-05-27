@@ -1,14 +1,14 @@
-import React, { useState, useMemo, useEffect } from 'react';
-import { View, Text, StyleSheet, ActivityIndicator } from 'react-native';
-import { useRouter } from 'expo-router';
+import React, { useState, useMemo, useEffect } from "react";
+import { View, Text, StyleSheet, ActivityIndicator } from "react-native";
+import { useRouter } from "expo-router";
 
-import AppBaseLayout from '@/components/layout/AppBaseLayout';
-import TimeframeToggle from './components/TimeframeToggle';
-import ProfitSummaryCard from './components/ProfitSummaryCard';
-import FeeBreakdownList from './components/FeeBreakdownList';
-import PaginationControls from './components/PaginationControls';
-import ExportButton from './components/ExportButton';
-import useReportData, { Timeframe } from './hooks/useReportData';
+import AppBaseLayout from "@/components/layout/AppBaseLayout";
+import TimeframeToggle from "./components/TimeframeToggle";
+import ProfitSummaryCard from "./components/ProfitSummaryCard";
+import FeeBreakdownList from "./components/FeeBreakdownList";
+import PaginationControls from "./components/PaginationControls";
+import ExportButton from "./components/ExportButton";
+import useReportData, { Timeframe } from "./hooks/useReportData";
 
 import {
   TextColors,
@@ -16,7 +16,7 @@ import {
   BgColors,
   FontSize,
   Space,
-} from '@/constants/tokens';
+} from "@/constants/tokens";
 
 // ============================================================
 // ReportsScreen
@@ -25,7 +25,7 @@ import {
 const ITEMS_PER_PAGE = 5;
 
 export default function ReportsScreen() {
-  const [timeframe, setTimeframe] = useState<Timeframe>('DAILY');
+  const [timeframe, setTimeframe] = useState<Timeframe>("DAILY");
   const [currentPage, setCurrentPage] = useState(1);
   const router = useRouter();
 
@@ -53,29 +53,32 @@ export default function ReportsScreen() {
 
   return (
     <AppBaseLayout
-      title="REPORTS"
-      headerRight="Digital Wallet Services Fees"
+      title="Reports"
+      description="Analyze your business performance"
+      // headerRight="Digital Wallet Services Fees"
       scrollable
-      contentStyle={styles.contentStyle}
-    >
+      contentStyle={styles.contentStyle}>
       <TimeframeToggle
-        options={['DAILY', 'WEEKLY', 'MONTHLY']}
+        options={["DAILY", "WEEKLY", "MONTHLY"]}
         selected={timeframe}
         onSelect={setTimeframe}
       />
 
       <ProfitSummaryCard summary={summary} timeframe={timeframe} />
 
-      <View style={styles.sectionHeader}>
+      {/* <View style={styles.sectionHeader}>
         <Text style={styles.sectionLabel}>FEE BREAKDOWN</Text>
-      </View>
+      </View> */}
 
       <FeeBreakdownList
         data={paginatedData}
         onPressItem={(item) => {
           router.push({
-            pathname: '/(tabs)/transaction',
-            params: { minAmount: item.minAmount, maxAmount: item.maxAmount ?? '' },
+            pathname: "/(tabs)/transaction",
+            params: {
+              minAmount: item.minAmount,
+              maxAmount: item.maxAmount ?? "",
+            },
           });
         }}
       />
@@ -88,7 +91,7 @@ export default function ReportsScreen() {
       />
 
       <View style={styles.footer}>
-        <ExportButton onPress={() => alert('Exporting PDF...')} />
+        <ExportButton onPress={() => alert("Exporting PDF...")} />
       </View>
     </AppBaseLayout>
   );
@@ -97,24 +100,24 @@ export default function ReportsScreen() {
 const styles = StyleSheet.create({
   contentStyle: {
     paddingTop: Space.sm,
-    paddingBottom: Space['4xl'],
+    paddingBottom: Space["4xl"],
   },
   loadingContainer: {
     flex: 1,
     backgroundColor: BgColors.primary,
-    justifyContent: 'center',
-    alignItems: 'center',
+    justifyContent: "center",
+    alignItems: "center",
   },
   sectionHeader: {
     marginBottom: Space.sm,
   },
   sectionLabel: {
-    fontFamily: 'Bungee',
+    fontFamily: "Bungee",
     fontSize: FontSize.sectionHeader,
-    color: TextColors.primary,
+    color: TextColors.primary.DEFAULT,
   },
   footer: {
     marginTop: Space.lg,
-    alignItems: 'center',
+    alignItems: "center",
   },
 });

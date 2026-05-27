@@ -1,12 +1,14 @@
-import React from 'react';
-import { View, Text, StyleSheet } from 'react-native';
+import React from "react";
+import { View, Text, StyleSheet } from "react-native";
 
-import AuthBaseLayout from '@/components/layout/AuthBaseLayout';
-import AuthTextInput from '@/components/ui/AuthTextInput';
-import AuthButton from '@/components/ui/AuthButton';
-import useChangePassword from './hooks/useChangePassword';
+import AuthBaseLayout from "@/components/layout/AuthBaseLayout";
+import AuthTextInput from "@/components/ui/AuthTextInput";
+import AuthButton from "@/components/ui/AuthButton";
+import useChangePassword from "./hooks/useChangePassword";
 
-import { Space, FontSize, FontWeight } from '@/constants/tokens';
+import { Primary, Space, FontSize, FontWeight, TailwindColors } from "@/constants/tokens";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/Card";
+import { Lock } from "lucide-react-native";
 
 // ============================================================
 // Change Password Screen — CHANGE YOUR PASSWORD
@@ -26,28 +28,51 @@ export default function ChangePasswordScreen() {
   } = useChangePassword();
 
   return (
-    <AuthBaseLayout
-      heading="CHANGE YOUR PASSWORD"
-    >
-      {/* ── New Password ──────────────────────────── */}
-      <AuthTextInput
-        label="New Password"
-        value={newPassword}
-        onChangeText={setNewPassword}
-        placeholder="Enter new password"
-        showToggle
-        errorMessage={errors.newPassword}
-      />
+    <AuthBaseLayout>
+      <Card style={{ padding: 24, marginTop: 16 }}>
+        <CardHeader>
+          <CardTitle>Change your password</CardTitle>
+        </CardHeader>
+        <CardContent>
+          {/* ── New Password ──────────────────────────── */}
+          <AuthTextInput
+            icon={
+              <Lock
+                size={16}
+                color={
+                  !errors.newPassword
+                    ? Primary.default
+                    : TailwindColors.red.DEFAULT
+                }
+              />
+            }
+            label="New Password"
+            value={newPassword}
+            onChangeText={setNewPassword}
+            placeholder="Enter new password"
+            showToggle
+            errorMessage={errors.newPassword}
+          />
 
-      {/* ── Confirm Password ──────────────────────── */}
-      <AuthTextInput
-        label="Confirm Password"
-        value={confirmPassword}
-        onChangeText={setConfirmPassword}
-        placeholder="Re-enter new password"
-        showToggle
-        errorMessage={errors.confirmPassword}
-      />
+          {/* ── Confirm Password ──────────────────────── */}
+          <AuthTextInput
+            icon={
+              <Lock
+                size={16}
+                color={
+                  !errors.confirmPassword
+                    ? Primary.default
+                    : TailwindColors.red.DEFAULT
+                }
+              />
+            }
+            label="Confirm Password"
+            value={confirmPassword}
+            onChangeText={setConfirmPassword}
+            placeholder="Re-enter new password"
+            showToggle
+            errorMessage={errors.confirmPassword}
+          />
 
       {/* ── API Error ──────────────────────────────── */}
       {errors.api ? (
@@ -56,13 +81,15 @@ export default function ChangePasswordScreen() {
         </View>
       ) : null}
 
-      {/* ── Change Password Button ────────────────── */}
-      <AuthButton
-        title="CHANGE PASSWORD"
-        onPress={handleChangePassword}
-        loading={loading}
-        style={styles.actionButton}
-      />
+          {/* ── Change Password Button ────────────────── */}
+          <AuthButton
+            title="Change Password"
+            onPress={handleChangePassword}
+            loading={loading}
+            style={styles.actionButton}
+          />
+        </CardContent>
+      </Card>
     </AuthBaseLayout>
   );
 }

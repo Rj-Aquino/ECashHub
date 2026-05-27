@@ -1,10 +1,10 @@
-import React from 'react';
-import { View, Text, Pressable, StyleSheet } from 'react-native';
+import React from "react";
+import { View, Text, Pressable, StyleSheet } from "react-native";
 
-import AuthBaseLayout from '@/components/layout/AuthBaseLayout';
-import AuthTextInput from '@/components/ui/AuthTextInput';
-import AuthButton from '@/components/ui/AuthButton';
-import useLogin from './hooks/useLogin';
+import AuthBaseLayout from "@/components/layout/AuthBaseLayout";
+import AuthTextInput from "@/components/ui/AuthTextInput";
+import AuthButton from "@/components/ui/AuthButton";
+import useLogin from "./hooks/useLogin";
 
 import {
   AccentColors,
@@ -12,7 +12,12 @@ import {
   FontSize,
   FontWeight,
   Space,
-} from '@/constants/tokens';
+  Primary,
+  TailwindColors,
+} from "@/constants/tokens";
+import Brand from "./components/brand";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/Card";
+import { Lock, Phone } from "lucide-react-native";
 
 // ============================================================
 // Login Screen — LOG INTO YOUR ACCOUNT
@@ -35,23 +40,80 @@ export default function LoginScreen() {
 
   return (
     <AuthBaseLayout
-      heading="LOG INTO YOUR ACCOUNT"
+      // heading="LOG INTO YOUR ACCOUNT"
       footerText="Don't have an account?"
       footerLinkText="Register Now"
-      onFooterLinkPress={navigateToRegister}
-    >
+      onFooterLinkPress={navigateToRegister}>
+      <Card style={{ padding: 24, marginTop: 16 }}>
+        <CardHeader>
+          <CardTitle>Login into your account</CardTitle>
+        </CardHeader>
+        <CardContent>
+          {/* Phon Number */}
+          <AuthTextInput
+            icon={
+              <Phone
+                size={16}
+                color={
+                  !errors.phone ? Primary.default : TailwindColors.red.DEFAULT
+                }
+              />
+            }
+            label="Phone Number (+63)"
+            value={phoneNumber}
+            onChangeText={setPhoneNumber}
+            placeholder="+639XX XXX XXXX"
+            keyboardType="phone-pad"
+            errorMessage={errors.phone}
+          />
+
+          {/* Password */}
+          <AuthTextInput
+            icon={
+              <Lock
+                size={16}
+                color={
+                  !errors.password
+                    ? Primary.default
+                    : TailwindColors.red.DEFAULT
+                }
+              />
+            }
+            label="Password"
+            value={password}
+            onChangeText={setPassword}
+            placeholder="Enter your password"
+            showToggle
+            errorMessage={errors.password}
+          />
+
+          {/* Forgot Password */}
+          <Text style={styles.link} onPress={navigateToForgotPassword}>
+            Forgot Password?
+          </Text>
+
+          {/* Login Button */}
+          <AuthButton
+            title="Login"
+            onPress={handleLogin}
+            loading={loading}
+            style={styles.actionButton}
+          />
+        </CardContent>
+      </Card>
+
       {/* ── Phone Number ──────────────────────────── */}
-      <AuthTextInput
+      {/* <AuthTextInput
         label="Phone Number (+63)"
         value={phoneNumber}
         onChangeText={setPhoneNumber}
         placeholder="+639XX XXX XXXX"
         keyboardType="phone-pad"
         errorMessage={errors.phone}
-      />
+      /> */}
 
       {/* ── Password ──────────────────────────────── */}
-      <View>
+      {/* <View>
         <AuthTextInput
           label="Password"
           value={password}
@@ -59,17 +121,16 @@ export default function LoginScreen() {
           placeholder="Enter your password"
           showToggle
           errorMessage={errors.password}
-        />
+        /> */}
 
-        {/* Forgot Password link */}
-        <Pressable
+      {/* Forgot Password link */}
+      {/* <Pressable
           onPress={navigateToForgotPassword}
           style={styles.forgotPasswordRow}
-          hitSlop={8}
-        >
+          hitSlop={8}>
           <Text style={styles.forgotPasswordText}>Forgot Password?</Text>
         </Pressable>
-      </View>
+      </View> */}
 
       {/* ── API / Credentials Error ───────────────── */}
       {errors.api ? (
@@ -79,12 +140,12 @@ export default function LoginScreen() {
       ) : null}
 
       {/* ── Login Button ──────────────────────────── */}
-      <AuthButton
+      {/* <AuthButton
         title="LOGIN"
         onPress={handleLogin}
         loading={loading}
         style={styles.actionButton}
-      />
+      /> */}
     </AuthBaseLayout>
   );
 }
@@ -92,8 +153,13 @@ export default function LoginScreen() {
 // ── Styles ───────────────────────────────────────────────────
 
 const styles = StyleSheet.create({
+  link: {
+    fontSize: FontSize.sm,
+    color: Primary.default,
+    alignSelf: "flex-end",
+  },
   forgotPasswordRow: {
-    alignSelf: 'flex-end',
+    alignSelf: "flex-end",
     marginTop: Space.sm,
   },
   forgotPasswordText: {

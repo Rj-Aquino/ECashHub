@@ -1,12 +1,14 @@
 import React from 'react';
 import { View, Text, StyleSheet } from 'react-native';
 
-import AuthBaseLayout from '@/components/layout/AuthBaseLayout';
-import AuthTextInput from '@/components/ui/AuthTextInput';
-import AuthButton from '@/components/ui/AuthButton';
-import useSetup from './hooks/useSetup';
+import AuthBaseLayout from "@/components/layout/AuthBaseLayout";
+import AuthTextInput from "@/components/ui/AuthTextInput";
+import AuthButton from "@/components/ui/AuthButton";
+import useSetup from "./hooks/useSetup";
 
-import { Space, FontSize, FontWeight } from '@/constants/tokens';
+import { Primary, Space, FontSize, FontWeight, TailwindColors } from "@/constants/tokens";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/Card";
+import { Lock, User } from "lucide-react-native";
 
 // ============================================================
 // Setup Screen — SETUP YOUR ACCOUNT
@@ -30,40 +32,73 @@ export default function SetupScreen() {
 
   return (
     <AuthBaseLayout
-      heading="SETUP YOUR ACCOUNT"
       footerText="Already have an account?"
       footerLinkText="Login Now"
-      onFooterLinkPress={navigateToLogin}
-    >
-      {/* ── Username ──────────────────────────────── */}
-      <AuthTextInput
-        label="Username"
-        value={username}
-        onChangeText={setUsername}
-        placeholder="Enter your username"
-        autoCapitalize="none"
-        errorMessage={errors.username}
-      />
+      onFooterLinkPress={navigateToLogin}>
+      <Card style={{ padding: 24, marginTop: 16 }}>
+        <CardHeader>
+          <CardTitle>Setup your account</CardTitle>
+        </CardHeader>
+        <CardContent>
+          {/* ── Username ──────────────────────────────── */}
+          <AuthTextInput
+            icon={
+              <User
+                size={16}
+                color={
+                  !errors.username
+                    ? Primary.default
+                    : TailwindColors.red.DEFAULT
+                }
+              />
+            }
+            label="Username"
+            value={username}
+            onChangeText={setUsername}
+            placeholder="Enter your username"
+            autoCapitalize="none"
+            errorMessage={errors.username}
+          />
 
-      {/* ── Password ──────────────────────────────── */}
-      <AuthTextInput
-        label="Password"
-        value={password}
-        onChangeText={setPassword}
-        placeholder="Enter your password"
-        showToggle
-        errorMessage={errors.password}
-      />
+          {/* ── Password ──────────────────────────────── */}
+          <AuthTextInput
+            icon={
+              <Lock
+                size={16}
+                color={
+                  !errors.password
+                    ? Primary.default
+                    : TailwindColors.red.DEFAULT
+                }
+              />
+            }
+            label="Password"
+            value={password}
+            onChangeText={setPassword}
+            placeholder="Enter your password"
+            showToggle
+            errorMessage={errors.password}
+          />
 
-      {/* ── Confirm Password ──────────────────────── */}
-      <AuthTextInput
-        label="Confirm Password"
-        value={confirmPassword}
-        onChangeText={setConfirmPassword}
-        placeholder="Re-enter your password"
-        showToggle
-        errorMessage={errors.confirmPassword}
-      />
+          {/* ── Confirm Password ──────────────────────── */}
+          <AuthTextInput
+            icon={
+              <Lock
+                size={16}
+                color={
+                  !errors.confirmPassword
+                    ? Primary.default
+                    : TailwindColors.red.DEFAULT
+                }
+              />
+            }
+            label="Confirm Password"
+            value={confirmPassword}
+            onChangeText={setConfirmPassword}
+            placeholder="Re-enter your password"
+            showToggle
+            errorMessage={errors.confirmPassword}
+          />
 
       {/* ── API Error ──────────────────────────────── */}
       {errors.api ? (
@@ -72,13 +107,15 @@ export default function SetupScreen() {
         </View>
       ) : null}
 
-      {/* ── Create Account Button ─────────────────── */}
-      <AuthButton
-        title="CREATE YOUR ACCOUNT"
-        onPress={handleCreateAccount}
-        loading={loading}
-        style={styles.actionButton}
-      />
+          {/* ── Create Account Button ─────────────────── */}
+          <AuthButton
+            title="Create Account"
+            onPress={handleCreateAccount}
+            loading={loading}
+            style={styles.actionButton}
+          />
+        </CardContent>
+      </Card>
     </AuthBaseLayout>
   );
 }

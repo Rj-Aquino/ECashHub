@@ -1,7 +1,7 @@
-import React from 'react';
-import { View, Text, StyleSheet } from 'react-native';
+import React from "react";
+import { View, Text, StyleSheet } from "react-native";
 
-import GlassCard from '@/components/ui/GlassCard';
+import GlassCard from "@/components/ui/GlassCard";
 import {
   TextColors,
   SemanticColors,
@@ -9,7 +9,17 @@ import {
   FontSize,
   FontWeight,
   Space,
-} from '@/constants/tokens';
+  Primary,
+  TailwindColors,
+} from "@/constants/tokens";
+import {
+  ArrowDown,
+  ArrowDownLeft,
+  ArrowUpLeft,
+  ArrowUpRight,
+  CreditCard,
+  TrendingUp,
+} from "lucide-react-native";
 
 // ============================================================
 // TodayProfitCard
@@ -30,38 +40,56 @@ export default function TodayProfitCard({
 }: TodayProfitCardProps) {
   // Format numbers (e.g. 12400 -> 12,400.00)
   const formatCurrency = (val: number) =>
-    val.toLocaleString('en-PH', {
+    val.toLocaleString("en-PH", {
       minimumFractionDigits: 2,
       maximumFractionDigits: 2,
     });
 
-  const formatNumber = (val: number) => val.toLocaleString('en-US');
+  const formatNumber = (val: number) => val.toLocaleString("en-US");
 
   return (
     <View style={styles.container}>
-      <GlassCard variant="elevated" glow>
-        <Text style={styles.label}>TODAY'S PROFIT</Text>
-        <Text style={styles.heroValue}>
-          <Text style={styles.peso}>₱</Text> {formatCurrency(profit)}
-        </Text>
+      <GlassCard variant="elevated" glow style={styles.glassCard}>
+        <View style={styles.cardTitleCon}>
+          <TrendingUp size={24} color={TextColors.primary.DEFAULT} />
+          <Text style={styles.cardTitle}>Today's Profit</Text>
+        </View>
 
-        <View style={styles.separator} />
+        <Text style={styles.heroValue}>₱ {formatCurrency(profit)}</Text>
 
         <View style={styles.statsRow}>
           <View style={styles.statBox}>
-            <Text style={styles.statLabel}>CASH IN</Text>
-            <Text style={[styles.statValue, { color: SemanticColors.success }]}>
-              ₱ {formatCurrency(cashIn)}
-            </Text>
+            <View style={styles.iconContainer}>
+              <View style={styles.before} />
+              <View style={styles.after} />
+              <ArrowDownLeft size={24} color={TailwindColors.green.DEFAULT} />
+            </View>
+
+            <Text style={styles.statLabel}>Cash In</Text>
+            <Text style={[styles.statValue]}>₱ {formatCurrency(cashIn)}</Text>
           </View>
           <View style={styles.statBox}>
-            <Text style={styles.statLabel}>CASH OUT</Text>
-            <Text style={[styles.statValue, { color: SemanticColors.danger }]}>
-              ₱ {formatNumber(cashOut)}
-            </Text>
+            <View style={styles.iconContainer}>
+              <View style={styles.before} />
+              <View style={styles.after} />
+              <ArrowUpRight size={24} color={TailwindColors.red.SECONDARY} />
+            </View>
+
+            <Text style={styles.statLabel}>Cash Out</Text>
+            <Text style={[styles.statValue]}>₱ {formatNumber(cashOut)}</Text>
           </View>
           <View style={styles.statBox}>
-            <Text style={styles.statLabel}>TRANSACTIONS</Text>
+            <View style={styles.iconContainer}>
+              <View style={styles.before} />
+              <View style={styles.after} />
+              <CreditCard
+                width={20}
+                color={Primary.default}
+                style={{ right: 0, position: "absolute" }}
+              />
+            </View>
+
+            <Text style={styles.statLabel}>Transaction</Text>
             <Text style={styles.statValue}>{formatNumber(transactions)}</Text>
           </View>
         </View>
@@ -74,45 +102,85 @@ const styles = StyleSheet.create({
   container: {
     marginBottom: Space.lg,
   },
-  label: {
-    fontSize: FontSize.label,
+  glassCard: {
+    padding: 24,
+    backgroundColor: Primary.primary500,
+    borderRadius: 30,
+    gap: 10,
+  },
+  cardTitleCon: {
+    display: "flex",
+    flexDirection: "row",
+    gap: 8,
+  },
+  cardTitle: {
+    fontSize: FontSize.sm,
     fontWeight: FontWeight.medium,
-    color: TextColors.secondary,
-    textTransform: 'uppercase',
-    letterSpacing: 0.5,
-    marginBottom: Space.xs,
+    color: TextColors.primary.DEFAULT,
   },
   heroValue: {
-    fontFamily: 'Bungee',
+    fontFamily: "Bungee",
     fontSize: FontSize.hero,
-    color: TextColors.primary,
-  },
-  peso: {
-    fontFamily: 'Bungee',
-    fontSize: FontSize.hero,
-  },
-  separator: {
-    height: 1,
-    backgroundColor: BorderColors.default,
-    marginVertical: Space.lg,
+    fontWeight: FontWeight.bold,
+    color: TextColors.primary.DEFAULT,
   },
   statsRow: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
+    flexDirection: "row",
+    justifyContent: "space-between",
+    gap: 10,
   },
   statBox: {
     flex: 1,
+    padding: 16,
+    backgroundColor: Primary.default,
+    borderRadius: 16,
+    position: "relative",
+  },
+  iconContainer: {
+    backgroundColor: Primary.primary500,
+    width: 24,
+    height: 24,
+    position: "absolute",
+    right: 0,
+    borderBottomLeftRadius: 12,
+  },
+  before: {
+    height: 16,
+    width: 16,
+
+    backgroundColor: Primary.default,
+    position: "absolute",
+    left: -12,
+    top: -4,
+    borderTopRightRadius: 100,
+
+    borderColor: Primary.primary500,
+    borderRightWidth: 4,
+    borderTopWidth: 4,
+  },
+  after: {
+    height: 16,
+    width: 16,
+
+    backgroundColor: Primary.default,
+    position: "absolute",
+    bottom: -12,
+    right: -4,
+
+    borderColor: Primary.primary500,
+    borderTopRightRadius: 100,
+    borderRightWidth: 4,
+    borderTopWidth: 4,
   },
   statLabel: {
-    fontSize: FontSize.subtext,
-    fontWeight: FontWeight.bold,
-    color: TextColors.primary,
+    fontSize: FontSize.xs,
+    color: TextColors.primary[50],
     marginBottom: Space.xs,
-    textTransform: 'uppercase',
   },
   statValue: {
-    fontFamily: 'Bungee',
-    fontSize: FontSize.body,
-    color: TextColors.primary,
+    fontFamily: "Bungee",
+    fontSize: FontSize.base,
+    color: TextColors.primary.DEFAULT,
+    fontWeight: FontWeight.bold,
   },
 });
