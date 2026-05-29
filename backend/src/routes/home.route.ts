@@ -1,12 +1,11 @@
-import { Router, Request, Response, NextFunction } from 'express';
+import { Router, Response, NextFunction } from 'express';
 import { Prisma } from '@prisma/client';
 import prisma from '../utils/prisma';
+import { authenticate, AuthRequest } from '../middlewares/auth.middleware';
 
 type DbTransaction = Prisma.TransactionGetPayload<Record<string, never>>;
 
 const router = Router();
-
-// ─── Types ───────────────────────────────────────────────────────────────── //
 
 interface Transaction {
   id: string;
@@ -29,16 +28,14 @@ interface HomeData {
     transactions: number;
     avgPerDay: number;
   };
-  dailyProfits: number[]; // M, T, W, TH, F, S, S (or last 7 days chronologically)
+  dailyProfits: number[];
   recentTransactions: Transaction[];
 }
 
-// ─── GET /api/home ────────────────────────────────────────────────────────── //
-
-router.get('/', async (_req: Request, res: Response, next: NextFunction) => {
+router.get('/', authenticate, async (req: AuthRequest, res: Response, next: NextFunction) => {
   try {
-    const user = await prisma.user.findFirst({
-      where: { deletedAt: null },
+    const user = await prisma.user.findUnique({
+      where: { id: req.user!.id },
     });
     if (!user) {
       return res.status(404).json({ status: 'fail', message: 'User not found' });
@@ -53,18 +50,14 @@ router.get('/', async (_req: Request, res: Response, next: NextFunction) => {
     sevenDaysAgo.setDate(sevenDaysAgo.getDate() - 6);
     sevenDaysAgo.setHours(0, 0, 0, 0);
 
-    // Fetch all transactions in the last 7 days for stats
     const weekTransactions = await prisma.transaction.findMany({
       where: {
         userId: user.id,
-        date: {
-          gte: sevenDaysAgo,
-        },
+        date: { gte: sevenDaysAgo },
         deletedAt: null,
       },
     });
 
-    // Compute today's metrics from the week's data
     const todayTransactions = weekTransactions.filter((t: DbTransaction) => {
       const tDate = new Date(t.date);
       return tDate >= todayStart && tDate <= todayEnd;
@@ -75,7 +68,6 @@ router.get('/', async (_req: Request, res: Response, next: NextFunction) => {
     const cashOut = todayTransactions.filter((t: DbTransaction) => t.type === 'CASH_OUT').reduce((acc: number, t: DbTransaction) => acc + t.amount, 0);
     const transactionCount = todayTransactions.length;
 
-    // Compute weekly statistics
     const weekFees = weekTransactions.reduce((acc: number, t: DbTransaction) => acc + t.fee, 0);
     const weekStats = {
       fees: weekFees,
@@ -83,7 +75,6 @@ router.get('/', async (_req: Request, res: Response, next: NextFunction) => {
       avgPerDay: weekFees / 7,
     };
 
-    // Compute daily profits for the chart (last 7 days)
     const dailyProfits = Array.from({ length: 7 }).map((_, idx) => {
       const daysAgo = 6 - idx;
       const targetDate = new Date();
@@ -101,26 +92,22 @@ router.get('/', async (_req: Request, res: Response, next: NextFunction) => {
       return dayTxns.reduce((acc: number, t: DbTransaction) => acc + t.fee, 0);
     });
 
-    // Fetch the 4 most recent transactions
     const recentDbTxns = await prisma.transaction.findMany({
       where: { userId: user.id, deletedAt: null },
       orderBy: { date: 'desc' },
       take: 4,
     });
 
-    const recentTransactions: Transaction[] = recentDbTxns.map((t: DbTransaction) => {
-      return {
-        id: t.id,
-        name: t.name,
-        type: t.type === 'CASH_IN' ? 'Cash In' : 'Cash Out',
-        createdAt: t.date.toISOString(),
-        amount: t.amount,
-        fee: t.fee,
-        hasSms: t.hasSms,
-      };
-    });
+    const recentTransactions: Transaction[] = recentDbTxns.map((t: DbTransaction) => ({
+      id: t.id,
+      name: t.name,
+      type: t.type === 'CASH_IN' ? 'Cash In' : 'Cash Out',
+      createdAt: t.date.toISOString(),
+      amount: t.amount,
+      fee: t.fee,
+      hasSms: t.hasSms,
+    }));
 
-    // Extract first name for the welcome greeting
     const firstName = user.fullName.split(' ')[0];
 
     const homeData: HomeData = {

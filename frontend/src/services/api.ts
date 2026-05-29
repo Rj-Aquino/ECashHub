@@ -121,6 +121,7 @@ export async function clearAuthToken(): Promise<void> {
 async function getHeaders(): Promise<HeadersInit> {
   const headers: HeadersInit = { 'Content-Type': 'application/json' };
   const token = await getAuthToken();
+  console.log('[API] token from SecureStore:', token ? 'EXISTS' : 'NULL');
   if (token) {
     headers['Authorization'] = `Bearer ${token}`;
   }
@@ -170,9 +171,10 @@ async function put<T>(path: string, body: unknown): Promise<T> {
 
 async function patch<T>(path: string, body: unknown): Promise<T> {
   console.log(`[API] PATCH ${BASE_URL}${path}`, body);
+  const headers = await getHeaders();
   const res = await fetch(`${BASE_URL}${path}`, {
     method: 'PATCH',
-    headers: { 'Content-Type': 'application/json' },
+    headers,
     body: JSON.stringify(body),
   });
   if (!res.ok) {
@@ -184,7 +186,8 @@ async function patch<T>(path: string, body: unknown): Promise<T> {
 
 async function del<T>(path: string): Promise<T> {
   console.log(`[API] DELETE ${BASE_URL}${path}`);
-  const res = await fetch(`${BASE_URL}${path}`, { method: 'DELETE' });
+  const headers = await getHeaders();
+  const res = await fetch(`${BASE_URL}${path}`, { method: 'DELETE', headers });
   if (!res.ok) {
     const b = await res.json().catch(() => ({}));
     throw new Error((b as any).message ?? `Request failed: ${res.status}`);

@@ -1,10 +1,9 @@
-import { Router, Request, Response, NextFunction } from 'express';
+import { Router, Response, NextFunction } from 'express';
 import prisma from '../utils/prisma';
 import { sendSms } from '../services/vonage.service';
+import { authenticate, AuthRequest } from '../middlewares/auth.middleware';
 
 const router = Router();
-
-// ─── Types ───────────────────────────────────────────────────────────────── //
 
 type TransactionType = 'Cash In' | 'Cash Out';
 
@@ -16,12 +15,9 @@ export interface DetailedTransaction {
   fee: number;
   hasSms: boolean;
   refNo: string;
-
-  // 🔥 single source of truth for time
   createdAt: string;
 }
 
-// Helper to format database Transaction to DetailedTransaction
 function formatDbTxn(txn: {
   id: string;
   name: string;
@@ -40,84 +36,76 @@ function formatDbTxn(txn: {
     fee: txn.fee,
     hasSms: txn.hasSms,
     refNo: txn.refNo,
-
-    // 🔥 IMPORTANT: single source of truth
     createdAt: txn.date.toISOString(),
   };
 }
 
-// ─── GET /api/transactions ────────────────────────────────────────────────── //
-
-router.get('/', async (_req: Request, res: Response, next: NextFunction) => {
+router.get('/', authenticate, async (req: AuthRequest, res: Response, next: NextFunction) => {
   try {
-    const user = await prisma.user.findFirst();
-    if (!user) {
-      return res.status(404).json({ status: 'fail', message: 'User not found' });
-    }
-
     const txns = await prisma.transaction.findMany({
-      where: {
-        userId: user.id,
-        deletedAt: null,
-      },
+      where: { userId: req.user!.id, deletedAt: null },
       orderBy: { date: 'desc' },
     });
-
     return res.status(200).json(txns.map(formatDbTxn));
   } catch (err) {
     return next(err);
   }
 });
 
-// ─── GET /api/transactions/:id ────────────────────────────────────────────── //
-
-router.get('/:id', async (req: Request, res: Response, next: NextFunction) => {
+router.get('/:id', authenticate, async (req: AuthRequest, res: Response, next: NextFunction) => {
   try {
     const { id } = req.params;
-    const user = await prisma.user.findFirst();
-    if (!user) {
-      return res.status(404).json({ status: 'fail', message: 'User not found' });
-    }
-
     const txn = await prisma.transaction.findFirst({
-      where: {
-        id,
-        userId: user.id,
-        deletedAt: null,
-      },
+      where: { id, userId: req.user!.id, deletedAt: null },
     });
-
     if (!txn) {
       return res.status(404).json({ status: 'fail', message: 'Transaction not found' });
     }
-
     return res.status(200).json(formatDbTxn(txn));
   } catch (err) {
     return next(err);
   }
 });
 
-// ─── POST /api/transactions ───────────────────────────────────────────────── //
-
-router.post('/', async (req: Request, res: Response, next: NextFunction) => {
+router.post('/', authenticate, async (req: AuthRequest, res: Response, next: NextFunction) => {
   try {
-    const { name, type, amount, fee, refNo, sms_timestamp } = req.body as {
+    const { name, type, amount, refNo, sms_timestamp } = req.body as {
       name?: string;
       type?: TransactionType;
       amount?: number;
-      fee?: number;
       refNo?: string;
-      sms_timestamp?: string; // ✅ accept it
+      sms_timestamp?: string;
     };
 
-    if (!name || !type || amount === undefined || fee === undefined) {
-      return res.status(400).json({ status: 'fail', message: 'name, type, amount, and fee are required' });
+    if (!name || !type || amount === undefined) {
+      return res.status(400).json({ status: 'fail', message: 'name, type, and amount are required' });
     }
 
-    const user = await prisma.user.findFirst();
+    const user = await prisma.user.findUnique({ where: { id: req.user!.id } });
     if (!user) {
       return res.status(404).json({ status: 'fail', message: 'User not found' });
     }
+
+    // ── Calculate fee from user's fee rules ──────────────────────────────
+    const rules = await prisma.feeRule.findMany({
+      where: { userId: req.user!.id, deletedAt: null },
+      orderBy: { minAmount: 'asc' },
+    });
+
+    const matchingRule = rules.find((rule) => {
+      if (rule.maxAmount === null) return amount >= rule.minAmount;
+      return amount >= rule.minAmount && amount <= rule.maxAmount;
+    });
+
+    if (!matchingRule) {
+      return res.status(400).json({
+        status: 'fail',
+        message: `No fee rule found for amount ₱${amount}. Please set up a fee rule that covers this amount.`,
+      });
+    }
+
+    const fee = matchingRule.fee;
+    // ─────────────────────────────────────────────────────────────────────
 
     const newTxn = await prisma.transaction.create({
       data: {
@@ -128,13 +116,12 @@ router.post('/', async (req: Request, res: Response, next: NextFunction) => {
         fee,
         hasSms: true,
         refNo: refNo ?? `REF-${Date.now()}`,
-        date: sms_timestamp ? new Date(sms_timestamp) : new Date(), // ✅ use SMS timestamp if provided
+        date: sms_timestamp ? new Date(sms_timestamp) : new Date(),
       },
     });
 
-    console.log(`[Transactions] Added: ${newTxn.id}`);
+    console.log(`[Transactions] Added: ${newTxn.id} | Amount: ${amount} | Fee: ${fee}`);
 
-    // Send SMS notification if user has granted permission
     let smsSent = false;
     if (user.smsPermission === 'GRANTED') {
       const typeStr = type === 'Cash In' ? 'Cash-In' : 'Cash-Out';
@@ -142,19 +129,13 @@ router.post('/', async (req: Request, res: Response, next: NextFunction) => {
       smsSent = await sendSms(user.mobileNumber, msg);
     }
 
-    const responseData = formatDbTxn(newTxn);
-    return res.status(201).json({
-      ...responseData,
-      smsSent,
-    });
+    return res.status(201).json({ ...formatDbTxn(newTxn), smsSent });
   } catch (err) {
     return next(err);
   }
 });
 
-// ─── PATCH /api/transactions/:id ──────────────────────────────────────────── //
-
-router.patch('/:id', async (req: Request, res: Response, next: NextFunction) => {
+router.patch('/:id', authenticate, async (req: AuthRequest, res: Response, next: NextFunction) => {
   try {
     const { id } = req.params;
     const { name, type, amount, fee, hasSms, refNo } = req.body as {
@@ -166,19 +147,9 @@ router.patch('/:id', async (req: Request, res: Response, next: NextFunction) => 
       refNo?: string;
     };
 
-    const user = await prisma.user.findFirst();
-    if (!user) {
-      return res.status(404).json({ status: 'fail', message: 'User not found' });
-    }
-
     const txn = await prisma.transaction.findFirst({
-      where: {
-        id,
-        userId: user.id,
-        deletedAt: null,
-      },
+      where: { id, userId: req.user!.id, deletedAt: null },
     });
-
     if (!txn) {
       return res.status(404).json({ status: 'fail', message: 'Transaction not found' });
     }
@@ -201,24 +172,12 @@ router.patch('/:id', async (req: Request, res: Response, next: NextFunction) => 
   }
 });
 
-// ─── DELETE /api/transactions/:id (Soft Delete) ───────────────────────────── //
-
-router.delete('/:id', async (req: Request, res: Response, next: NextFunction) => {
+router.delete('/:id', authenticate, async (req: AuthRequest, res: Response, next: NextFunction) => {
   try {
     const { id } = req.params;
-    const user = await prisma.user.findFirst();
-    if (!user) {
-      return res.status(404).json({ status: 'fail', message: 'User not found' });
-    }
-
     const txn = await prisma.transaction.findFirst({
-      where: {
-        id,
-        userId: user.id,
-        deletedAt: null,
-      },
+      where: { id, userId: req.user!.id, deletedAt: null },
     });
-
     if (!txn) {
       return res.status(404).json({ status: 'fail', message: 'Transaction not found or already deleted' });
     }
@@ -234,27 +193,15 @@ router.delete('/:id', async (req: Request, res: Response, next: NextFunction) =>
   }
 });
 
-// ─── PATCH /api/transactions/:id/restore ──────────────────────────────────── //
-
-router.patch('/:id/restore', async (req: Request, res: Response, next: NextFunction) => {
+router.patch('/:id/restore', authenticate, async (req: AuthRequest, res: Response, next: NextFunction) => {
   try {
     const { id } = req.params;
-    const user = await prisma.user.findFirst();
-    if (!user) {
-      return res.status(404).json({ status: 'fail', message: 'User not found' });
-    }
-
     const txn = await prisma.transaction.findFirst({
-      where: {
-        id,
-        userId: user.id,
-      },
+      where: { id, userId: req.user!.id },
     });
-
     if (!txn) {
       return res.status(404).json({ status: 'fail', message: 'Transaction not found' });
     }
-
     if (txn.deletedAt === null) {
       return res.status(400).json({ status: 'fail', message: 'Transaction is not deleted' });
     }

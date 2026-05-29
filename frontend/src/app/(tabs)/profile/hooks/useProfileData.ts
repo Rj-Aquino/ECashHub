@@ -1,4 +1,5 @@
-import { useState, useEffect } from 'react';
+import { useState, useCallback } from 'react';
+import { useFocusEffect } from 'expo-router';
 import { mockApi, ProfileData } from '@/services/api';
 
 export type { ProfileData } from '@/services/api';
@@ -7,34 +8,24 @@ export default function useProfileData() {
   const [data, setData] = useState<ProfileData | null>(null);
   const [loading, setLoading] = useState(true);
 
-  const fetchProfile = (isMounted = true) => {
+  const fetchProfile = useCallback(() => {
     setLoading(true);
     mockApi.getProfileData()
       .then((res) => {
-        if (isMounted) {
-          setData(res);
-          setLoading(false);
-        }
+        setData(res);
+        setLoading(false);
       })
       .catch((err) => {
         console.error('Failed to fetch profile data:', err);
-        if (isMounted) setLoading(false);
+        setLoading(false);
       });
-  };
-
-  useEffect(() => {
-    let isMounted = true;
-    fetchProfile(isMounted);
-
-    return () => {
-      isMounted = false;
-    };
   }, []);
 
-  const refetch = () => {
-    fetchProfile(true);
-  };
+  useFocusEffect(
+    useCallback(() => {
+      fetchProfile();
+    }, [fetchProfile])
+  );
 
-  return { data, loading, refetch, setData };
+  return { data, loading, refetch: fetchProfile, setData };
 }
-
