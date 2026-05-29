@@ -33,11 +33,12 @@ import { formatCurrency } from "@/utils/formatCurrency";
 
 interface RuleCardProps {
   rule: FeeRule;
+  transactionCount: number;
   onEdit: () => void;
   onDelete: () => void;
 }
 
-export default function RuleCard({ rule, onEdit, onDelete }: RuleCardProps) {
+export default function RuleCard({ rule, transactionCount, onEdit, onDelete }: RuleCardProps) {
   const formatRange = () => {
     const min = `₱ ${rule.minAmount}`;
     const max = rule.maxAmount ? `₱ ${rule.maxAmount}` : "and above";
@@ -58,7 +59,7 @@ export default function RuleCard({ rule, onEdit, onDelete }: RuleCardProps) {
 
           <View style={styles.transactions}>
             <Badge
-              title="12 Transactions"
+              title={`${transactionCount} Transaction${transactionCount !== 1 ? 's' : ''}`}
               style={{ flexDirection: "row-reverse" }}>
               <CreditCard size={12} color={TailwindColors.blue.DEFAULT} />
             </Badge>

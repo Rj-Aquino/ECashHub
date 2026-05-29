@@ -231,7 +231,7 @@ export default function TransactionsScreen() {
 
   const HeaderRight = (
     <View style={styles.headerRightContainer}>
-      <Text style={styles.headerRightText}>38 today</Text>
+      <Text style={styles.headerRightText}></Text>
       <Pressable
         hitSlop={10}
         onPress={() => router.push("/(tabs)/transaction/fee-rules")}

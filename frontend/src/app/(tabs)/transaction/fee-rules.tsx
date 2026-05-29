@@ -18,13 +18,15 @@ import { Plus, Trash2 } from "lucide-react-native";
 
 export default function FeeRulesScreen() {
   const router = useRouter();
-  const { rules, addRule, editRule, deleteRule } = useFeeRules();
+  const { rules, addRule, editRule, deleteRule, transactionCountByRule } = useFeeRules();
 
   // State Management
   const [modalVisible, setModalVisible] = useState(false);
   const [editingRule, setEditingRule] = useState<FeeRule | null>(null);
   const [isDeleteModalVisible, setIsDeleteModalVisible] = useState(false);
   const [deleteTargetId, setDeleteTargetId] = useState<string | null>(null);
+
+
 
   const openAddModal = () => {
     setEditingRule(null);
@@ -69,6 +71,7 @@ export default function FeeRulesScreen() {
           <RuleCard
             key={rule.id}
             rule={rule}
+            transactionCount={transactionCountByRule[rule.id] ?? 0}
             onEdit={() => openEditModal(rule)}
             onDelete={() => openDeleteConfirm(rule.id)}
           />

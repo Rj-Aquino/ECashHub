@@ -1,4 +1,5 @@
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useCallback } from 'react';
+import { useFocusEffect } from 'expo-router';
 import { mockApi, DetailedTransaction } from '@/services/api';
 
 export type { TransactionType, DetailedTransaction } from '@/services/api';
@@ -23,14 +24,14 @@ export default function useTransactionsData(refreshKey?: number) {
         if (isMounted) setLoading(false);
       });
 
-    return () => {
-      isMounted = false;
-    };
+    return () => { isMounted = false; };
   }, []);
 
-  useEffect(() => {
-    return fetchData();
-  }, [fetchData, refreshKey]);
+  useFocusEffect(
+    useCallback(() => {
+      return fetchData();
+    }, [fetchData, refreshKey])
+  );
 
   return { data, loading, refetch: fetchData };
 }
