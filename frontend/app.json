@@ -16,7 +16,10 @@
     "android": {
       "permissions": [
         "android.permission.CAMERA",
-        "android.permission.CAMERA"
+        "android.permission.READ_EXTERNAL_STORAGE",
+        "android.permission.WRITE_EXTERNAL_STORAGE",
+        "android.permission.RECEIVE_SMS",
+        "android.permission.READ_SMS"
       ],
       "adaptiveIcon": {
         "backgroundColor": "#E6F4FE",
@@ -44,7 +47,15 @@
         }
       ],
       "expo-font",
-      "expo-web-browser"
+      "expo-camera",
+      "expo-web-browser",
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "Allow ECashHub to access your photos to scan receipt images.",
+          "cameraPermission": "Allow ECashHub to access your camera to scan receipts."
+        }
+      ]
     ],
     "experiments": {}
   }

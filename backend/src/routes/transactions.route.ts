@@ -8,16 +8,17 @@ const router = Router();
 
 type TransactionType = 'Cash In' | 'Cash Out';
 
-interface DetailedTransaction {
+export interface DetailedTransaction {
   id: string;
   name: string;
   type: TransactionType;
-  time: string;
   amount: number;
   fee: number;
   hasSms: boolean;
-  date: string;
   refNo: string;
+
+  // 🔥 single source of truth for time
+  createdAt: string;
 }
 
 // Helper to format database Transaction to DetailedTransaction
@@ -31,20 +32,17 @@ function formatDbTxn(txn: {
   date: Date;
   refNo: string;
 }): DetailedTransaction {
-  const dateObj = new Date(txn.date);
-  const dateStr = dateObj.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
-  const timeStr = dateObj.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', hour12: true });
-
   return {
     id: txn.id,
     name: txn.name,
     type: txn.type === 'CASH_IN' ? 'Cash In' : 'Cash Out',
-    time: timeStr,
     amount: txn.amount,
     fee: txn.fee,
     hasSms: txn.hasSms,
-    date: dateStr,
     refNo: txn.refNo,
+
+    // 🔥 IMPORTANT: single source of truth
+    createdAt: txn.date.toISOString(),
   };
 }
 
@@ -103,12 +101,13 @@ router.get('/:id', async (req: Request, res: Response, next: NextFunction) => {
 
 router.post('/', async (req: Request, res: Response, next: NextFunction) => {
   try {
-    const { name, type, amount, fee, refNo } = req.body as {
+    const { name, type, amount, fee, refNo, sms_timestamp } = req.body as {
       name?: string;
       type?: TransactionType;
       amount?: number;
       fee?: number;
       refNo?: string;
+      sms_timestamp?: string; // ✅ accept it
     };
 
     if (!name || !type || amount === undefined || fee === undefined) {
@@ -129,7 +128,7 @@ router.post('/', async (req: Request, res: Response, next: NextFunction) => {
         fee,
         hasSms: true,
         refNo: refNo ?? `REF-${Date.now()}`,
-        date: new Date(),
+        date: sms_timestamp ? new Date(sms_timestamp) : new Date(), // ✅ use SMS timestamp if provided
       },
     });
 

@@ -5,6 +5,7 @@ import { useRouter } from "expo-router";
 
 import AppBaseLayout from "@/components/layout/AppBaseLayout";
 import ProfileHeroCard from "./components/ProfileHeroCard";
+import Dummy from "./components/dummy";
 import ProfileInfoRow from "./components/ProfileInfoRow";
 import ProfileActions from "./components/ProfileActions";
 import useProfileData from "./hooks/useProfileData";
@@ -99,6 +100,8 @@ export default function ProfileScreen() {
         onEdit={handleOpenEdit}
         onLogOut={() => setIsLogoutModalVisible(true)}
       />
+
+      <Dummy />
 
       {/* Edit Profile Modal */}
       <BaseModal

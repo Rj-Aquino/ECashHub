@@ -17,15 +17,23 @@ export interface Transaction {
   id: string;
   name: string;
   type: TransactionType;
-  time: string;
+  createdAt: string;
   amount: number;
   fee: number;
   hasSms: boolean;
 }
 
-export interface DetailedTransaction extends Transaction {
-  date: string;
+export interface DetailedTransaction {
+  id: string;
+  name: string;
+  type: TransactionType;
+  amount: number;
+  fee: number;
+  hasSms: boolean;
   refNo: string;
+
+  // 🔥 NEW SINGLE SOURCE OF TRUTH
+  createdAt: string;
 }
 
 export interface HomeData {

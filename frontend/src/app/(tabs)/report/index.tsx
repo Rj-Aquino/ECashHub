@@ -1,5 +1,5 @@
 import React, { useState, useMemo, useEffect } from "react";
-import { View, Text, StyleSheet, ActivityIndicator } from "react-native";
+import { View, Text, StyleSheet, ActivityIndicator, DeviceEventEmitter } from "react-native";
 import { useRouter } from "expo-router";
 import * as Print from "expo-print";
 import * as Sharing from "expo-sharing";
@@ -12,6 +12,7 @@ import PaginationControls from "./components/PaginationControls";
 import ExportButton from "./components/ExportButton";
 import useReportData, { Timeframe } from "./hooks/useReportData";
 import { api } from "@/services/api";
+import { SMS_SIMULATED_EVENT } from "@/app/(tabs)/profile/components/dummy";
 
 import {
   TextColors,
@@ -31,14 +32,23 @@ export default function ReportsScreen() {
   const [timeframe, setTimeframe] = useState<Timeframe>("DAILY");
   const [currentPage, setCurrentPage] = useState(1);
   const [exporting, setExporting] = useState(false);
+  const [refreshKey, setRefreshKey] = useState(0);
   const router = useRouter();
 
-  const { summary, breakdownData, loading } = useReportData(timeframe);
+  const { summary, breakdownData, loading } = useReportData(timeframe, refreshKey);
 
   // Reset to page 1 when timeframe changes
   useEffect(() => {
     setCurrentPage(1);
   }, [timeframe]);
+
+  // Reload when a simulated SMS is fired from the Dummy component
+  useEffect(() => {
+    const sub = DeviceEventEmitter.addListener(SMS_SIMULATED_EVENT, () =>
+      setRefreshKey((k) => k + 1)
+    );
+    return () => sub.remove();
+  }, []);
 
   // Pagination logic
   const totalPages = Math.ceil(breakdownData.length / ITEMS_PER_PAGE);
@@ -332,7 +342,6 @@ export default function ReportsScreen() {
     <AppBaseLayout
       title="Reports"
       description="Analyze your business performance"
-      // headerRight="Digital Wallet Services Fees"
       scrollable
       contentStyle={styles.contentStyle}>
       <TimeframeToggle
@@ -342,10 +351,6 @@ export default function ReportsScreen() {
       />
 
       <ProfitSummaryCard summary={summary} timeframe={timeframe} />
-
-      {/* <View style={styles.sectionHeader}>
-        <Text style={styles.sectionLabel}>FEE BREAKDOWN</Text>
-      </View> */}
 
       <FeeBreakdownList
         data={paginatedData}

@@ -1,5 +1,5 @@
-import React, { useEffect, useState } from 'react';
-import { View, Text, StyleSheet, Pressable, ScrollView, Animated as RNAnimated, Alert, Platform, ActivityIndicator } from 'react-native';
+import React, { useEffect, useRef, useState, useCallback } from 'react';
+import { View, Text, StyleSheet, Pressable, ActivityIndicator, Alert } from 'react-native';
 import Animated, {
   useSharedValue,
   useAnimatedStyle,
@@ -9,15 +9,15 @@ import Animated, {
   Easing,
   interpolate,
 } from 'react-native-reanimated';
-import { RefreshCw, Zap, Scan, CheckCircle, Upload } from 'lucide-react-native';
+import { RefreshCw, CheckCircle, Upload } from 'lucide-react-native';
 import * as ImagePicker from 'expo-image-picker';
 import TextRecognition, { TextRecognitionScript } from '@react-native-ml-kit/text-recognition';
+import { useFocusEffect } from 'expo-router';
 import { useOcrProcessor } from './hooks/useOcrProcessor';
 import OcrCameraView from './components/OcrCameraView';
 import ScannerStatusPill from './components/ScannerStatusPill';
 import ScannerDataSection from './components/ScannerDataSection';
 import AppBaseLayout from '@/components/layout/AppBaseLayout';
-import { api } from '@/services/api';
 import {
   BgColors,
   TextColors,
@@ -35,50 +35,29 @@ export default function ScannerScreen() {
     extractedAmount,
     matchedTransaction,
     matchStatus,
+    errorMessage,
     processOcrText,
     resetScanner,
     triggerSimulatedScan,
+    refetchTransactions,
   } = useOcrProcessor();
+
+  useFocusEffect(
+    useCallback(() => {
+      refetchTransactions();
+    }, [refetchTransactions])
+  );
 
   const [cameraActive, setCameraActive] = useState(true);
   const [isPickingImage, setIsPickingImage] = useState(false);
-  const [isAdding, setIsAdding] = useState(false);
-  const [hasAdded, setHasAdded] = useState(false);
 
-  // ── Auto-add transaction on MATCH ─────────────────────────────────────────
-  useEffect(() => {
-    if (matchStatus !== 'MATCH' || !matchedTransaction || hasAdded || isAdding) return;
+  // Ref to the OcrCameraView reset function — called when "SCAN NEW RECEIPT" is tapped
+  const resetCameraScanRef = useRef<() => void>(undefined);
 
-    const autoAdd = async () => {
-      setIsAdding(true);
-      try {
-        await api.addTransaction({
-          name: matchedTransaction.name,
-          type: matchedTransaction.type,
-          amount: Math.abs(matchedTransaction.amount),
-          fee: matchedTransaction.fee,
-          refNo: matchedTransaction.refNo,
-        });
-        setHasAdded(true);
-      } catch (err) {
-        console.error('[Scanner] Failed to auto-add transaction:', err);
-        Alert.alert(
-          'Failed to Record',
-          'The transaction was verified but could not be saved. Please add it manually.',
-        );
-      } finally {
-        setIsAdding(false);
-      }
-    };
-
-    autoAdd();
-  }, [matchStatus, matchedTransaction, hasAdded, isAdding]);
-
-  // Reset added state when scanner is reset
   const handleReset = () => {
-    setHasAdded(false);
-    setIsAdding(false);
     resetScanner();
+    // Re-enable scanning in the camera view
+    resetCameraScanRef.current?.();
   };
 
   const pickImageAndProcess = async () => {
@@ -104,7 +83,7 @@ export default function ScannerScreen() {
       }
 
       const imageUri = pickerResult.assets[0].uri;
-      
+
       try {
         const result = await TextRecognition.recognize(
           imageUri,
@@ -116,9 +95,11 @@ export default function ScannerScreen() {
           Alert.alert("No Text Detected", "We couldn't find any readable text in the selected image. Please try a clearer receipt.");
         }
       } catch (ocrError) {
-        console.log("OCR failed natively, running simulation:", ocrError);
-        // Fallback for simulators/emulators
-        triggerSimulatedScan('success');
+        console.error("Gallery OCR failed natively:", ocrError);
+        Alert.alert(
+          "Analysis Error",
+          "We could not process the receipt image natively. Please make sure the receipt is clear and try again."
+        );
       }
     } catch (err) {
       console.error("Failed to pick image:", err);
@@ -128,7 +109,7 @@ export default function ScannerScreen() {
     }
   };
 
-  // Laser scanner animation shared value
+  // Laser scanner animation
   const laserPosition = useSharedValue(0);
 
   useEffect(() => {
@@ -137,17 +118,14 @@ export default function ScannerScreen() {
         withTiming(1, { duration: 2500, easing: Easing.inOut(Easing.quad) }),
         withTiming(0, { duration: 2500, easing: Easing.inOut(Easing.quad) })
       ),
-      -1, // Infinite
+      -1,
       true
     );
   }, []);
 
   const animatedLaserStyle = useAnimatedStyle(() => {
-    // Restricts the laser line sweep inside the 200px height scanbox
     const top = interpolate(laserPosition.value, [0, 1], [6, 194]);
-    return {
-      top,
-    };
+    return { top };
   });
 
   return (
@@ -167,63 +145,32 @@ export default function ScannerScreen() {
       <View style={styles.viewfinderWrapper}>
         <View style={styles.viewfinder}>
           <OcrCameraView
-            isActive={cameraActive && matchStatus === 'WAITING'}
+            isActive={cameraActive}
+            scanningAllowed={matchStatus === 'WAITING'}
             onTextRecognized={processOcrText}
             triggerSimulatedScan={triggerSimulatedScan}
+            onResetScan={(fn) => { resetCameraScanRef.current = fn; }}
           />
-          
-          {/* Real-time scanning UI Overlay (only active when WAITING) */}
+          {/* Laser overlay – only when waiting */}
           {matchStatus === 'WAITING' && (
             <View style={StyleSheet.absoluteFill} pointerEvents="none">
-              
-              {/* Semi-transparent scan target masking */}
               <View style={styles.maskDark} />
-              
-              {/* Central scan bracket overlay */}
               <View style={styles.scanTargetArea}>
-                
-                {/* Glowing Laser Sweep Line */}
                 <Animated.View style={[styles.laserLine, animatedLaserStyle]} />
-                
-                {/* HUD Scan Box Corner Targets */}
                 <View style={[styles.corner, styles.topLeft]} />
                 <View style={[styles.corner, styles.topRight]} />
                 <View style={[styles.corner, styles.bottomLeft]} />
                 <View style={[styles.corner, styles.bottomRight]} />
               </View>
-              
               <View style={styles.maskDark} />
             </View>
           )}
-
-          {/* Verification Secured Screen Overlay */}
+          {/* Match overlay */}
           {matchStatus === 'MATCH' && (
             <View style={styles.verificationOverlay}>
-              {isAdding ? (
-                <>
-                  <ActivityIndicator size="large" color="#10B981" />
-                  <Text style={styles.overlayTitle}>RECORDING...</Text>
-                  <Text style={styles.overlayText}>
-                    Saving verified transaction to your records.
-                  </Text>
-                </>
-              ) : hasAdded ? (
-                <>
-                  <CheckCircle size={44} color="#10B981" />
-                  <Text style={styles.overlayTitle}>SECURED & RECORDED</Text>
-                  <Text style={styles.overlayText}>
-                    Transaction verified and successfully added to your records.
-                  </Text>
-                </>
-              ) : (
-                <>
-                  <CheckCircle size={44} color="#10B981" />
-                  <Text style={styles.overlayTitle}>SECURED MATCH</Text>
-                  <Text style={styles.overlayText}>
-                    Reference Number and Amount are fully verified against our database.
-                  </Text>
-                </>
-              )}
+              <CheckCircle size={44} color="#10B981" />
+              <Text style={styles.overlayTitle}>SECURED MATCH</Text>
+              <Text style={styles.overlayText}>Reference Number and Amount are fully verified against our database.</Text>
             </View>
           )}
         </View>
@@ -232,12 +179,12 @@ export default function ScannerScreen() {
       {/* Choose from Gallery Button */}
       {matchStatus === 'WAITING' && (
         <View style={styles.galleryButtonContainer}>
-          <Pressable 
+          <Pressable
             style={({ pressed }) => [
               styles.galleryBtn,
               pressed && styles.galleryBtnPressed,
               isPickingImage && styles.galleryBtnDisabled
-            ]} 
+            ]}
             onPress={pickImageAndProcess}
             disabled={isPickingImage}
           >
@@ -262,9 +209,10 @@ export default function ScannerScreen() {
         extractedAmount={extractedAmount}
         matchedTransaction={matchedTransaction}
         status={matchStatus}
+        errorMessage={errorMessage}
       />
 
-      {/* Action buttons */}
+      {/* Action buttons — shown after a scan result */}
       {matchStatus !== 'WAITING' && (
         <View style={styles.actionContainer}>
           <Pressable style={styles.resetBtn} onPress={handleReset}>
@@ -274,7 +222,6 @@ export default function ScannerScreen() {
         </View>
       )}
 
-      {/* Additional details footer padding */}
       <View style={styles.footerSpacing} />
     </AppBaseLayout>
   );
@@ -347,7 +294,6 @@ const styles = StyleSheet.create({
     shadowRadius: 6,
     elevation: 5,
   },
-  // Retro corner brackets
   corner: {
     position: 'absolute',
     width: 16,
@@ -407,6 +353,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     marginTop: Space.lg,
+    gap: Space.sm,
   },
   resetBtn: {
     flexDirection: 'row',

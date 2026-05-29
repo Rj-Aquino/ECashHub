@@ -3,7 +3,7 @@ import { mockApi, ReportSummary, FeeBreakdown, Timeframe } from '@/services/api'
 
 export type { Timeframe, ReportSummary, FeeBreakdown } from '@/services/api';
 
-export default function useReportData(timeframe: Timeframe) {
+export default function useReportData(timeframe: Timeframe, refreshKey: number = 0) {
   const [summary, setSummary] = useState<ReportSummary | null>(null);
   const [breakdownData, setBreakdownData] = useState<FeeBreakdown[]>([]);
   const [loading, setLoading] = useState(true);
@@ -28,8 +28,7 @@ export default function useReportData(timeframe: Timeframe) {
     return () => {
       isMounted = false;
     };
-  }, [timeframe]);
+  }, [timeframe, refreshKey]);
 
   return { summary, breakdownData, loading };
 }
-

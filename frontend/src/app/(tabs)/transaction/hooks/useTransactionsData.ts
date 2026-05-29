@@ -1,13 +1,13 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { mockApi, DetailedTransaction } from '@/services/api';
 
 export type { TransactionType, DetailedTransaction } from '@/services/api';
 
-export default function useTransactionsData() {
+export default function useTransactionsData(refreshKey?: number) {
   const [data, setData] = useState<DetailedTransaction[]>([]);
   const [loading, setLoading] = useState(true);
 
-  useEffect(() => {
+  const fetchData = useCallback(() => {
     let isMounted = true;
     setLoading(true);
 
@@ -28,6 +28,9 @@ export default function useTransactionsData() {
     };
   }, []);
 
-  return { data, loading };
-}
+  useEffect(() => {
+    return fetchData();
+  }, [fetchData, refreshKey]);
 
+  return { data, loading, refetch: fetchData };
+}

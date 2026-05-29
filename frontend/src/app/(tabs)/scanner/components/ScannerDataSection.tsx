@@ -26,6 +26,7 @@ interface ScannerDataSectionProps {
   extractedAmount: number | null;
   matchedTransaction: DetailedTransaction | null;
   status: MatchStatus;
+  errorMessage?: string | null;
 }
 
 export default function ScannerDataSection({
@@ -33,6 +34,7 @@ export default function ScannerDataSection({
   extractedAmount,
   matchedTransaction,
   status,
+  errorMessage,
 }: ScannerDataSectionProps) {
   const isMatch = status === "MATCH";
   const isMismatch = status === "MISMATCH";
@@ -93,7 +95,7 @@ export default function ScannerDataSection({
       {isInvalid ? (
         <View style={styles.invalidContainer}>
           <Text style={styles.invalidMessage}>
-            No reference number or amount could be read from this image. Please ensure the receipt is clear, well-lit, and shows the reference number and amount.
+            {errorMessage || "No reference number or amount could be read from this image. Please ensure the receipt is clear, well-lit, and shows the reference number and amount."}
           </Text>
         </View>
       ) : (
@@ -197,6 +199,13 @@ export default function ScannerDataSection({
                   {isMatch ? "PASSED" : "FAILED"}
                 </Text>
               </View>
+            </View>
+          )}
+
+          {/* Detailed mismatch error message */}
+          {isMismatch && errorMessage && (
+            <View style={styles.mismatchErrorContainer}>
+              <Text style={styles.mismatchErrorMessage}>{errorMessage}</Text>
             </View>
           )}
         </>
@@ -348,5 +357,19 @@ const styles = StyleSheet.create({
     textAlign: "center",
     lineHeight: 18,
     opacity: 0.9,
+  },
+  mismatchErrorContainer: {
+    marginTop: Space.md,
+    padding: Space.sm,
+    backgroundColor: "rgba(239, 68, 68, 0.08)",
+    borderRadius: Radius.md,
+    borderWidth: 1,
+    borderColor: "rgba(239, 68, 68, 0.2)",
+  },
+  mismatchErrorMessage: {
+    fontSize: FontSize.subtext,
+    color: "#EF4444",
+    lineHeight: 18,
+    textAlign: "center",
   },
 });

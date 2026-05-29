@@ -1,14 +1,17 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
-import { View, Text, StyleSheet, Pressable, Platform, ActivityIndicator } from 'react-native';
 import {
-  Camera,
-  useCameraDevice,
-  useCameraPermission,
-} from 'react-native-vision-camera';
+  View,
+  Text,
+  StyleSheet,
+  Pressable,
+  Platform,
+  ActivityIndicator,
+  Image,
+} from 'react-native';
+import { CameraView, useCameraPermissions } from 'expo-camera';
 import TextRecognition, { TextRecognitionScript } from '@react-native-ml-kit/text-recognition';
-import { Camera as CameraIcon, AlertTriangle, ShieldAlert, Cpu } from 'lucide-react-native';
+import { Camera as CameraIcon, ShieldAlert, Cpu } from 'lucide-react-native';
 import {
-  BgColors,
   TextColors,
   AccentColors,
   FontSize,
@@ -19,73 +22,124 @@ import {
 
 interface OcrCameraViewProps {
   isActive: boolean;
+  scanningAllowed: boolean;
   onTextRecognized: (text: string) => void;
-  triggerSimulatedScan: (type: 'success' | 'mismatch' | 'invalid') => void;
+  triggerSimulatedScan?: (type: 'success' | 'mismatch' | 'invalid') => void;
+  onResetScan?: (resetFn: () => void) => void;
 }
-
-const SCAN_INTERVAL_MS = 1500; // Take a snapshot every 1.5s for OCR
 
 export default function OcrCameraView({
   isActive,
+  scanningAllowed,
   onTextRecognized,
   triggerSimulatedScan,
+  onResetScan,
 }: OcrCameraViewProps) {
-  const { hasPermission, requestPermission } = useCameraPermission();
-  const device = useCameraDevice('back');
+  const [permission, requestPermission] = useCameraPermissions();
+  const hasPermission = permission?.granted ?? false;
   const cameraRef = useRef<any>(null);
   const [deviceIsSimulated, setDeviceIsSimulated] = useState(false);
   const [isInitializing, setIsInitializing] = useState(true);
-  const isProcessingRef = useRef(false);
+  const [isProcessing, setIsProcessing] = useState(false);
+  const [isCameraReady, setIsCameraReady] = useState(false);
+  const [scanEnabled, setScanEnabled] = useState(true);
+  const [frozenFrameUri, setFrozenFrameUri] = useState<string | null>(null);
+  const [ocrError, setOcrError] = useState<string | null>(null);
 
   useEffect(() => {
-    // Check if we are running in simulator/emulator
-    const isSimulator = Platform.OS === 'web' || !device;
+    const isSimulator = Platform.OS === 'web';
     setDeviceIsSimulated(isSimulator);
-
-    // Simulate initial load to feel premium
-    const timer = setTimeout(() => {
-      setIsInitializing(false);
-    }, 1000);
+    const timer = setTimeout(() => setIsInitializing(false), 1000);
     return () => clearTimeout(timer);
-  }, [device]);
+  }, []);
 
-  // Periodic snapshot-based OCR using ML Kit
+  // Only reset scan state when isActive changes — do NOT reset isCameraReady
+  // so the camera doesn't need to reinitialize every time matchStatus changes
+  useEffect(() => {
+    if (!isActive) {
+      setFrozenFrameUri(null);
+      setScanEnabled(true);
+      setOcrError(null);
+    }
+  }, [isActive]);
+
+  // Expose a reset function to the parent so "Scan New Receipt" can re-enable scanning
+  const resetScan = useCallback(() => {
+    setFrozenFrameUri(null);
+    setScanEnabled(true);
+    setOcrError(null);
+  }, []);
+
+  useEffect(() => {
+    if (onResetScan) {
+      onResetScan(resetScan);
+    }
+  }, [onResetScan, resetScan]);
+
   const performOcrScan = useCallback(async () => {
-    if (isProcessingRef.current || !cameraRef.current || !isActive) return;
+    console.log('[OcrCameraView] Scan triggered, hasRef:', !!cameraRef.current, 'isActive:', isActive, 'isCameraReady:', isCameraReady);
+    if (isProcessing || !cameraRef.current || !isActive || !isCameraReady || !scanEnabled || !scanningAllowed) {
+      console.warn('[OcrCameraView] Camera not ready for scan');
+      return;
+    }
 
-    isProcessingRef.current = true;
+    if (typeof cameraRef.current.takePictureAsync !== 'function') {
+      console.warn('[OcrCameraView] takePictureAsync not available on ref');
+      return;
+    }
+
+    setIsProcessing(true);
+    setScanEnabled(false);
+    setOcrError(null);
+
     try {
-      // Take a photo snapshot from the camera
-      const photo = await cameraRef.current.takePhoto({
-        qualityPrioritization: 'speed',
-        enableShutterSound: false,
+      const photo = await cameraRef.current.takePictureAsync({
+        quality: 0.5,
+        skipProcessing: true,
       });
 
-      // Process the photo with ML Kit text recognition
+      if (photo?.uri) {
+        setFrozenFrameUri(photo.uri);
+      }
+
+      console.log('[OcrCameraView] picture uri:', photo?.uri);
+
+      if (!photo?.uri) {
+        console.warn('[OcrCameraView] No uri from takePictureAsync');
+        setOcrError('Failed to capture image. Tap SCAN to try again.');
+        setFrozenFrameUri(null);
+        setScanEnabled(true);
+        return;
+      }
+
       const result = await TextRecognition.recognize(
-        `file://${photo.path}`,
+        photo.uri,
         TextRecognitionScript.LATIN
       );
 
-      if (result && result.text && result.text.trim().length > 0) {
-        onTextRecognized(result.text.trim());
+      const recognizedText = result?.text?.trim();
+      console.log('[OcrCameraView] OCR text:', recognizedText);
+
+      if (!recognizedText || recognizedText.length === 0) {
+        // No text found — unfreeze and let user try again
+        setOcrError('No text detected. Aim at the receipt and tap SCAN again.');
+        setFrozenFrameUri(null);
+        setScanEnabled(true);
+        return;
       }
+
+      onTextRecognized(recognizedText);
     } catch (err) {
-      // Quiet fail — camera may not be ready yet or photo failed
+      console.error('[OcrCameraView] OCR error', err);
+      setOcrError('Scan failed. Tap SCAN to try again.');
+      setFrozenFrameUri(null);
+      setScanEnabled(true);
     } finally {
-      isProcessingRef.current = false;
+      setIsProcessing(false);
+      setTimeout(() => setFrozenFrameUri(null), 300);
     }
-  }, [isActive, onTextRecognized]);
+  }, [isActive, isProcessing, onTextRecognized, isCameraReady, scanEnabled, scanningAllowed]);
 
-  // Set up periodic scanning interval
-  useEffect(() => {
-    if (!isActive || deviceIsSimulated || !device) return;
-
-    const interval = setInterval(performOcrScan, SCAN_INTERVAL_MS);
-    return () => clearInterval(interval);
-  }, [isActive, deviceIsSimulated, device, performOcrScan]);
-
-  // Request permissions natively on button tap
   const handleRequestPermission = async () => {
     await requestPermission();
   };
@@ -100,7 +154,7 @@ export default function OcrCameraView({
     );
   }
 
-  // 2. Permission Denied screen
+  // 2. Permission denied screen
   if (!hasPermission) {
     return (
       <View style={styles.permissionContainer}>
@@ -117,8 +171,8 @@ export default function OcrCameraView({
     );
   }
 
-  // 3. Fallback Viewport for Simulators / Emulators (prevents crashes, adds simulated controls)
-  if (deviceIsSimulated || !device) {
+  // 3. Simulator / emulator fallback
+  if (deviceIsSimulated) {
     return (
       <View style={styles.simulatorContainer}>
         <View style={styles.gridOverlay}>
@@ -127,43 +181,90 @@ export default function OcrCameraView({
           <Text style={styles.simulatorSub}>
             Hardware cameras are unavailable in simulators. Use the quick controls below to simulate a digital scan.
           </Text>
-
-          {/* Quick simulation controls */}
           <View style={styles.btnRow}>
-            <Pressable
-              style={[styles.simBtn, { borderColor: '#10B981' }]}
-              onPress={() => triggerSimulatedScan('success')}
-            >
-              <Text style={[styles.simBtnText, { color: '#10B981' }]}>SIMULATE MATCH</Text>
-            </Pressable>
-            <Pressable
-              style={[styles.simBtn, { borderColor: '#EF4444' }]}
-              onPress={() => triggerSimulatedScan('mismatch')}
-            >
-              <Text style={[styles.simBtnText, { color: '#EF4444' }]}>SIMULATE MISMATCH</Text>
-            </Pressable>
-            <Pressable
-              style={[styles.simBtn, { borderColor: TextColors.secondary }]}
-              onPress={() => triggerSimulatedScan('invalid')}
-            >
-              <Text style={[styles.simBtnText, { color: TextColors.secondary }]}>INVALID RECEIPT</Text>
-            </Pressable>
+            {triggerSimulatedScan && (
+              <>
+                <Pressable
+                  style={[styles.simBtn, { borderColor: '#10B981' }]}
+                  onPress={() => triggerSimulatedScan('success')}
+                >
+                  <Text style={[styles.simBtnText, { color: '#10B981' }]}>SIMULATE MATCH</Text>
+                </Pressable>
+                <Pressable
+                  style={[styles.simBtn, { borderColor: '#EF4444' }]}
+                  onPress={() => triggerSimulatedScan('mismatch')}
+                >
+                  <Text style={[styles.simBtnText, { color: '#EF4444' }]}>SIMULATE MISMATCH</Text>
+                </Pressable>
+                <Pressable
+                  style={[styles.simBtn, { borderColor: TextColors.secondary }]}
+                  onPress={() => triggerSimulatedScan('invalid')}
+                >
+                  <Text style={[styles.simBtnText, { color: TextColors.secondary }]}>INVALID RECEIPT</Text>
+                </Pressable>
+              </>
+            )}
           </View>
         </View>
       </View>
     );
   }
 
-  // 4. Real-time vision-camera screen (rendered on physical device)
-  // Uses periodic photo capture + ML Kit for OCR instead of frame processors
+  // 4. Real device camera
+  const scanBtnDisabled = !isCameraReady || isProcessing || !scanEnabled || !scanningAllowed;
+
   return (
-    <Camera
-      ref={cameraRef}
-      style={StyleSheet.absoluteFill}
-      device={device}
-      isActive={isActive}
-      enableNativeZoomGesture
-    />
+    <View style={StyleSheet.absoluteFill}>
+      <CameraView
+        ref={cameraRef}
+        style={StyleSheet.absoluteFill}
+        facing="back"
+        onCameraReady={() => setIsCameraReady(true)}
+      />
+
+      {/* Frozen frame — masks the hardware preview flash during capture */}
+      {frozenFrameUri && (
+        <Image
+          source={{ uri: frozenFrameUri }}
+          style={StyleSheet.absoluteFill}
+          resizeMode="cover"
+        />
+      )}
+
+      {/* Camera initialising overlay */}
+      {!isCameraReady && (
+        <View style={styles.cameraLoadingOverlay}>
+          <ActivityIndicator size="small" color={AccentColors.default} />
+          <Text style={styles.cameraLoadingText}>INITIALISING CAMERA...</Text>
+        </View>
+      )}
+
+      {/* OCR error toast */}
+      {ocrError && (
+        <View style={styles.errorToast}>
+          <Text style={styles.errorToastText}>{ocrError}</Text>
+        </View>
+      )}
+
+      {/* Scan button */}
+      <View style={styles.controlsRow}>
+        <Pressable
+          style={[styles.scanBtn, scanBtnDisabled && styles.scanBtnDisabled]}
+          onPress={performOcrScan}
+          disabled={scanBtnDisabled}
+        >
+          {isProcessing ? (
+            <ActivityIndicator size="small" color="#FFFFFF" />
+          ) : !isCameraReady ? (
+            <Text style={styles.scanBtnText}>LOADING...</Text>
+          ) : !scanEnabled ? (
+            <Text style={styles.scanBtnText}>SCANNED</Text>
+          ) : (
+            <Text style={styles.scanBtnText}>SCAN</Text>
+          )}
+        </Pressable>
+      </View>
+    </View>
   );
 }
 
@@ -267,5 +368,63 @@ const styles = StyleSheet.create({
     fontSize: FontSize.subtext,
     fontFamily: 'Bungee',
     letterSpacing: 0.5,
+  },
+  cameraLoadingOverlay: {
+    ...StyleSheet.absoluteFillObject,
+    backgroundColor: 'rgba(9, 13, 22, 0.6)',
+    justifyContent: 'center',
+    alignItems: 'center',
+    gap: Space.sm,
+  },
+  cameraLoadingText: {
+    color: AccentColors.default,
+    fontSize: FontSize.subtext,
+    fontFamily: 'Bungee',
+    letterSpacing: 1,
+  },
+  errorToast: {
+    position: 'absolute',
+    top: 20,
+    left: Space.md,
+    right: Space.md,
+    backgroundColor: 'rgba(239, 68, 68, 0.9)',
+    borderRadius: Radius.md,
+    paddingVertical: Space.sm,
+    paddingHorizontal: Space.md,
+    alignItems: 'center',
+  },
+  errorToastText: {
+    color: '#FFFFFF',
+    fontSize: FontSize.subtext,
+    fontFamily: 'Bungee',
+    textAlign: 'center',
+    letterSpacing: 0.5,
+  },
+  controlsRow: {
+    position: 'absolute',
+    bottom: 20,
+    left: 0,
+    right: 0,
+    flexDirection: 'row',
+    justifyContent: 'center',
+    alignItems: 'center',
+    paddingHorizontal: Space.md,
+  },
+  scanBtn: {
+    backgroundColor: AccentColors.default,
+    paddingVertical: Space.xs,
+    paddingHorizontal: Space.md,
+    borderRadius: Radius.md,
+    alignItems: 'center',
+    justifyContent: 'center',
+    minWidth: 80,
+  },
+  scanBtnDisabled: {
+    opacity: 0.4,
+  },
+  scanBtnText: {
+    color: '#FFFFFF',
+    fontSize: FontSize.body,
+    fontFamily: 'Bungee',
   },
 });

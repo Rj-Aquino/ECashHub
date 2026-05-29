@@ -3,7 +3,7 @@ import prisma from '../utils/prisma';
 
 const router = Router();
 
-router.get('/', async (req: Request, res: Response, next: NextFunction) => {
+router.get('/', async (_req: Request, res: Response, next: NextFunction) => {
   try {
     const uptime = process.uptime();
 
@@ -31,7 +31,7 @@ router.get('/', async (req: Request, res: Response, next: NextFunction) => {
 
     return res.status(200).json(health);
   } catch (error) {
-    next(error);
+    return next(error);
   }
 });
 

@@ -60,9 +60,10 @@ JWT_EXPIRES_IN=7d
 **Frontend** — create `frontend/.env`:
 ```env
 # ─── API ─────────────────────────────────────────────────────────────────────
-# Android Emulator  → http://10.0.2.2:3000  (host machine's localhost)
-# Physical Device   → http://192.168.x.x:3000  (your LAN IP)
-# iOS Simulator     → http://localhost:3000
+# Android Emulator  → http://10.0.2.2:3000/api  (routes to host machine localhost)
+# Physical Device (USB + adb reverse) → http://localhost:3000/api
+# Physical Device (same WiFi) → http://<your-LAN-IP>:3000/api
+# iOS Simulator     → http://localhost:3000/api
 EXPO_PUBLIC_API_URL=http://10.0.2.2:3000/api
 ```
 
@@ -80,6 +81,46 @@ The path to your Android SDK is machine-specific and excluded from Git.
   ```properties
   sdk.dir=C\:\\Users\\<YourUsername>\\AppData\\Local\\Android\\Sdk
   ```
+  Replace `<YourUsername>` with your actual Windows username. Note the double backslashes — required by the properties format.
+
+---
+
+### 🖥️ Environment Variables (Windows)
+
+Before building, make sure these system environment variables are set. Search **"Edit the system environment variables"** → **Environment Variables** → **System Variables**.
+
+#### JAVA_HOME
+
+Android Studio ships with its own JDK. Use that to avoid version conflicts.
+
+```
+Variable name:  JAVA_HOME
+Variable value: C:\Program Files\Android\Android Studio\jbr
+```
+
+Then add to **Path**:
+```
+C:\Program Files\Android\Android Studio\jbr\bin
+```
+
+Verify in a new terminal:
+```bash
+java -version
+```
+
+#### ANDROID_HOME
+
+```
+Variable name:  ANDROID_HOME
+Variable value: C:\Users\<YourUsername>\AppData\Local\Android\Sdk
+```
+
+Verify in a new terminal:
+```bash
+echo %ANDROID_HOME%
+```
+
+> ⚠️ Always open a **new terminal** after saving environment variables — existing terminals won't pick up the changes.
 
 ---
 
@@ -91,15 +132,46 @@ The path to your Android SDK is machine-specific and excluded from Git.
 2. Open **Tools → Device Manager**.
 3. Click **Create Device** → select **Pixel 8** → select **API Level 35** → click **Finish**.
 4. Click the ▶ play button to boot the emulator. Keep it running while building.
+5. Use this in `frontend/.env`:
+   ```env
+   EXPO_PUBLIC_API_URL=http://10.0.2.2:3000/api
+   ```
 
-#### 🔌 Option 2: Physical Android Phone (USB Debugging)
+#### 🔌 Option 2: Physical Android Phone (USB — Recommended)
 
-1. **Settings → About Phone** → tap **Build Number** 7 times.
+1. **Settings → About Phone** → tap **Build Number** 7 times to unlock Developer Options.
 2. **Settings → Developer Options** → enable **USB Debugging**.
 3. Connect via USB and tap **Allow** on the debugging prompt.
-4. Verify with:
+4. Verify device is detected:
    ```bash
    adb devices
+   ```
+5. Forward the backend port through USB so the phone can reach your local backend:
+   ```bash
+   adb reverse tcp:3000 tcp:3000
+   ```
+6. Set `frontend/.env` to use localhost (works because of the USB tunnel):
+   ```env
+   EXPO_PUBLIC_API_URL=http://localhost:3000/api
+   ```
+
+> 💡 `adb reverse` must be re-run each time you reconnect the USB cable. The phone does not need to be on the same WiFi — the API call travels through the USB cable directly.
+
+#### 📶 Option 3: Physical Android Phone (WiFi)
+
+1. Make sure your phone and PC are on the **same WiFi network**.
+2. Find your PC's WiFi IP:
+   ```bash
+   ipconfig
+   ```
+   Look for **Wireless LAN adapter Wi-Fi → IPv4 Address** (e.g. `192.168.1.x`). Do not use virtual adapter IPs like `172.x.x.x`.
+3. Set `frontend/.env`:
+   ```env
+   EXPO_PUBLIC_API_URL=http://192.168.x.x:3000/api
+   ```
+4. Allow port 3000 through Windows Firewall (run PowerShell as Administrator):
+   ```powershell
+   netsh advfirewall firewall add rule name="ECashHub API" dir=in action=allow protocol=TCP localport=3000
    ```
 
 ---
@@ -238,7 +310,7 @@ pnpm prisma:studio              # Open Prisma Studio
 - **Language:** TypeScript
 - **Router:** Expo Router v6 (file-based)
 - **Package Manager:** npm
-- **Camera/Scanning:** react-native-vision-camera v5
+- **Camera/Scanning:** expo-camera + @react-native-ml-kit/text-recognition
 - **Styling:** React Native Stylesheets with Dark/Light mode and custom Design Tokens
 
 ### Structure
@@ -250,6 +322,7 @@ frontend/
 │   │   ├── (tabs)/        # Main bottom tab navigation
 │   │   │   ├── home/
 │   │   │   ├── transaction/
+│   │   │   ├── scanner/
 │   │   │   ├── report/
 │   │   │   └── profile/
 │   │   ├── (auth)/        # Auth pages
@@ -271,10 +344,13 @@ frontend/
 
 - [Node.js](https://nodejs.org/) (LTS v20+)
 - [Android Studio](https://developer.android.com/studio)
-- NDK 27.1.12297006 (install via Android Studio SDK Manager)
-- Android SDK Build-Tools 35.0.0
+- NDK `27.1.12297006` (install via Android Studio SDK Manager)
+- Android SDK Build-Tools `35.0.0`
+- `JAVA_HOME` and `ANDROID_HOME` set (see [Environment Variables](#️-environment-variables-windows))
 
-### Running the App
+### First-Time Setup (One-Time Build)
+
+This project uses native modules (`expo-camera`, `@react-native-ml-kit/text-recognition`) that require a native build. You cannot use Expo Go — you must build the dev client once.
 
 **1. Install dependencies**
 ```bash
@@ -284,36 +360,43 @@ npm install
 
 **2. Create your `.env`** (see [Environment Files](#2-create-environment-files-env) above)
 
-**3. Start the Expo Metro Bundler**
-```bash
-npx expo start
-```
+**3. Connect your device or start an emulator**
 
-**4. Run on Android** (emulator must be running first)
+**4. Build and install the dev client (first time only)**
 ```bash
 npx expo run:android
 ```
 
-> ⏱️ The first build takes 20–30 minutes as it compiles all native C++ modules. Subsequent builds are much faster.
+> ⏱️ The first build takes 20–30 minutes as it compiles all native C++ modules. Subsequent builds are much faster. Once the APK is installed, you never need to run this again unless you add new native modules.
 
-### Running via Android Studio
+### Daily Development (After First Build)
 
-1. Start Metro: `npx expo start`
-2. Open Android Studio → **Open** → select `frontend/android`
-3. Wait for Gradle sync to complete
-4. Click the green ▶ **Run** button
+```bash
+npx expo start
+```
+
+If your phone and PC are on different networks:
+```bash
+npx expo start --tunnel
+```
 
 ### Connecting to the Backend
 
-Set `EXPO_PUBLIC_API_URL` in `frontend/.env` based on your setup:
+| Scenario | `.env` value | Extra step |
+|---|---|---|
+| Android Emulator | `http://10.0.2.2:3000/api` | None |
+| Physical Device via USB | `http://localhost:3000/api` | Run `adb reverse tcp:3000 tcp:3000` |
+| Physical Device via WiFi | `http://<your-LAN-IP>:3000/api` | Allow port 3000 in Windows Firewall |
+| iOS Simulator | `http://localhost:3000/api` | None |
 
-| Scenario | URL |
-|---|---|
-| Android Emulator | `http://10.0.2.2:3000/api` |
-| Physical Device | `http://192.168.x.x:3000/api` (your LAN IP) |
-| iOS Simulator | `http://localhost:3000/api` |
+### When to Re-run `npx expo run:android`
 
-Find your LAN IP with `ipconfig` (Windows) or `ifconfig` (Mac/Linux).
+Only re-run the full native build when you:
+- Install a new native module (e.g. `npx expo install some-native-lib`)
+- Change `app.json` plugins or Android permissions
+- Upgrade the Expo SDK version
+
+For all other changes (TypeScript, components, hooks, styles, screens), `npx expo start` is sufficient.
 
 ---
 
@@ -326,6 +409,60 @@ Your project path is too long for Windows. Clone the repo to a shorter path:
 C:\Dev\ECashHub
 ```
 
+### Build fails with "-classpath requires class path specification"
+
+`JAVA_HOME` is not set or points to the wrong location. Set it to Android Studio's bundled JDK:
+```
+JAVA_HOME = C:\Program Files\Android\Android Studio\jbr
+```
+See [Environment Variables](#️-environment-variables-windows) for full setup steps.
+
+### Build fails with "SDK location not found"
+
+`ANDROID_HOME` is not set, or `local.properties` is missing. Fix both:
+
+1. Set `ANDROID_HOME` environment variable (see [Environment Variables](#️-environment-variables-windows))
+2. Create `frontend/android/local.properties`:
+   ```properties
+   sdk.dir=C\:\\Users\\<YourUsername>\\AppData\\Local\\Android\\Sdk
+   ```
+
+### "Cannot find native module 'ExpoCamera'"
+
+You are running the app in Expo Go instead of the dev client. Run the native build first:
+```bash
+npx expo run:android
+```
+Then open the app through the installed dev client, not by scanning with Expo Go.
+
+### Phone cannot reach the backend API
+
+Try these in order:
+
+1. **USB tunnel (most reliable):**
+   ```bash
+   adb reverse tcp:3000 tcp:3000
+   ```
+   Set `EXPO_PUBLIC_API_URL=http://localhost:3000/api`
+
+2. **Windows Firewall blocking port 3000** (run PowerShell as Administrator):
+   ```powershell
+   netsh advfirewall firewall add rule name="ECashHub API" dir=in action=allow protocol=TCP localport=3000
+   ```
+
+3. **Wrong IP address** — run `ipconfig` and look for **Wireless LAN adapter Wi-Fi → IPv4 Address**. Ignore `172.x.x.x` virtual adapter IPs.
+
+4. **Backend not bound to all interfaces** — your `server.ts` must call:
+   ```typescript
+   app.listen(3000, '0.0.0.0', () => { ... })
+   ```
+
+### "Failed to download remote update" / Metro connection issues
+
+1. Ensure phone and computer are on the same Wi-Fi.
+2. Use tunnel mode: `npx expo start --tunnel`
+3. Clear Metro cache: `npx expo start -c`
+
 ### Build fails with "No matching variant" or AGP version errors
 
 Clear the Gradle cache and rebuild:
@@ -337,18 +474,12 @@ cd frontend/android
 
 ### Build fails with "KotlinTopLevelExtension interface/class conflict"
 
-This is a Kotlin classloader conflict. Delete the local Gradle cache and rebuild:
+Delete the local Gradle cache and rebuild:
 ```bash
 cd frontend/android
 Remove-Item -Recurse -Force .gradle   # Windows PowerShell
 ./gradlew --stop
 ```
-
-### "Failed to download remote update"
-
-1. Ensure phone and computer are on the same Wi-Fi.
-2. Use tunnel mode: `npx expo start --tunnel`
-3. Clear Metro cache: `npx expo start -c`
 
 ### Cleaning the Frontend
 

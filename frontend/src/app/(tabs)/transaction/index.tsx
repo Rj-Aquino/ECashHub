@@ -7,6 +7,7 @@ import {
   Pressable,
   TextInput,
   ScrollView,
+  DeviceEventEmitter,
 } from "react-native";
 import { useRouter, useLocalSearchParams } from "expo-router";
 import {
@@ -26,6 +27,7 @@ import useTransactionsData, {
   DetailedTransaction,
 } from "./hooks/useTransactionsData";
 import useFeeRules from "./hooks/useFeeRules";
+import { SMS_SIMULATED_EVENT } from "@/app/(tabs)/profile/components/dummy";
 
 import {
   TextColors,
@@ -43,7 +45,8 @@ import {
 // ============================================================
 
 export default function TransactionsScreen() {
-  const { data, loading } = useTransactionsData();
+  const [refreshKey, setRefreshKey] = useState(0);
+  const { data, loading } = useTransactionsData(refreshKey);
   const { rules } = useFeeRules();
 
   const [filter, setFilter] = useState<FilterOption>("all");
@@ -70,6 +73,14 @@ export default function TransactionsScreen() {
   }>();
   const minAmountParam = params.minAmount ? parseFloat(params.minAmount) : null;
   const maxAmountParam = params.maxAmount ? parseFloat(params.maxAmount) : null;
+
+  // Reload when a simulated SMS is fired from the Dummy component
+  useEffect(() => {
+    const sub = DeviceEventEmitter.addListener(SMS_SIMULATED_EVENT, () =>
+      setRefreshKey((k) => k + 1)
+    );
+    return () => sub.remove();
+  }, []);
 
   // Synchronize modal state with applied states on open
   useEffect(() => {
@@ -128,7 +139,9 @@ export default function TransactionsScreen() {
     }
 
     // Custom Filters
-    result = result.filter((tx) => isWithinDateRange(tx.date));
+    result = result.filter((tx) =>
+      isWithinDateRange(tx.createdAt)
+    );
     result = result.filter((tx) => matchesFeeRules(tx.amount));
 
     return result;
@@ -141,6 +154,12 @@ export default function TransactionsScreen() {
     appliedEndDate,
     appliedRuleIds,
   ]);
+
+  const sortedFilteredTransactions = React.useMemo(() => {
+    return [...filteredTransactions].sort((a, b) => {
+      return new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime();
+    });
+  }, [filteredTransactions]);
 
   const clearAllFilters = () => {
     router.setParams({ minAmount: "", maxAmount: "" });
@@ -265,9 +284,9 @@ export default function TransactionsScreen() {
                 ? ` • Rules (${appliedRuleIds.length})`
                 : ""}
               {!(minAmountParam !== null || maxAmountParam !== null) &&
-              !appliedStartDate &&
-              !appliedEndDate &&
-              appliedRuleIds.length === 0
+                !appliedStartDate &&
+                !appliedEndDate &&
+                appliedRuleIds.length === 0
                 ? ""
                 : " Active"}
             </Text>
@@ -277,10 +296,9 @@ export default function TransactionsScreen() {
       </View>
 
       <TransactionList
-        transactions={filteredTransactions}
+        transactions={sortedFilteredTransactions}
         onSelect={setSelectedTransaction}
       />
-
       <TransactionModal
         visible={!!selectedTransaction}
         transaction={selectedTransaction}
