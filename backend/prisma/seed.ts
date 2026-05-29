@@ -1,15 +1,15 @@
 /// <reference types="node" />
-import prisma from '../src/utils/prisma';
 import { hashPassword } from '../src/utils/hash';
+import prisma from '../src/utils/prisma';
 
 async function main() {
 
   const existingUser = await prisma.user.findFirst();
-  if (existingUser) {
-    console.log('✅ Database already seeded, skipping.');
+  const forceSeed = process.env.FORCE_SEED === 'true';
+  if (existingUser && !forceSeed) {
+    console.log('✅ Database already seeded, skipping. (Use FORCE_SEED=true to force seed)');
     return;
   }
-
 
   console.log('Starting database seeding...');
 
@@ -28,7 +28,7 @@ async function main() {
   const user = await prisma.user.create({
     data: {
       fullName: 'John Dela Cruz',
-      mobileNumber: '+639123456789',
+      mobileNumber: '+639763220879',
       passwordHash: hashPassword('password123'),
       role: 'STORE_OWNER',
       accountStatus: 'ACTIVE',
@@ -67,169 +67,268 @@ async function main() {
 
   const getRelativeDate = (daysAgo: number, hoursOffset = 12, minutesOffset = 0) => {
     const d = new Date(now);
+    
+    if (daysAgo === 0) {
+      // Seed today's transactions at the current date and time, offset slightly by seconds
+      // so that they appear ordered but are strictly before any newly simulated SMS.
+      // Higher hoursOffset means closer to 'now'.
+      const secondsToSubtract = (24 - hoursOffset) * 60 - minutesOffset;
+      d.setTime(now.getTime() - secondsToSubtract * 1000);
+      return d;
+    }
+
     d.setDate(now.getDate() - daysAgo);
     d.setHours(hoursOffset, minutesOffset, 0, 0);
     return d;
   };
 
+  const calculateRealisticFee = (amount: number) => {
+    if (amount <= 100) return 5;
+    if (amount <= 300) return 10;
+    if (amount <= 500) return 15;
+    if (amount <= 1000) return 20;
+    // 1.5% rounded to nearest 5 pesos
+    return Math.max(30, Math.ceil(amount * 0.015 / 5) * 5);
+  };
+
+  const firstNames = [
+    'Ramon', 'Elena', 'Corazon', 'Gloria', 'Benigno', 'Ferdinand', 'Rodrigo', 'Joseph',
+    'Fidel', 'Manuel', 'Jose', 'Andres', 'Emilio', 'Apolinario', 'Marcelo', 'Melchora',
+    'Gabriela', 'Arnel', 'Manny', 'Lea', 'Pia', 'Catriona', 'Christian', 'Sarah',
+    'Gary', 'Regine', 'Ogie', 'Daniel', 'Kathryn', 'Liza', 'Enrique', 'James',
+    'Nadine', 'Alden', 'Maine', 'Vic', 'Joey', 'Tito', 'Imelda', 'Leni', 'Grace',
+    'Cynthia', 'Risa', 'Loren', 'Josephine', 'Ana', 'Maria', 'Pedro', 'Juan', 'Julius',
+    'Sheryl', 'Danilo', 'Katherine', 'Jonathan', 'Mariel', 'Arnold'
+  ];
+
+  const lastNames = [
+    'Bautista', 'Santos', 'Aquino', 'Arroyo', 'Cabral', 'Marcos', 'Duterte', 'Ejercito',
+    'Ramos', 'Quezon', 'Rizal', 'Bonifacio', 'Aguinaldo', 'Mabini', 'Del Pilar', 'Silang',
+    'Pineda', 'Pacquiao', 'Salonga', 'Wurtzbach', 'Gray', 'Geronimo', 'Valenciano', 'Velasquez',
+    'Alcasid', 'Padilla', 'Bernardo', 'Soberano', 'Gil', 'Reid', 'Lustre', 'Richards',
+    'Mendoza', 'Sotto', 'De Leon', 'Robredo', 'Poe', 'Villar', 'Hontiveros', 'Legarda',
+    'Bracken', 'Dela Cruz', 'Reyes', 'Gonzales', 'Garcia', 'Hernandez', 'Diaz', 'Castro',
+    'Sanchez', 'Flores', 'Alvarez', 'Mercado', 'Cruz', 'Rivera', 'Salazar', 'Valenzuela'
+  ];
+
+  const getCombinedName = (index: number) => {
+    const firstName = firstNames[index % firstNames.length];
+    const lastName = lastNames[(index * 7 + 3) % lastNames.length];
+    return `${firstName} ${lastName}`;
+  };
+
+  // Helper to generate a 13-digit numeric string that looks like a real GCash reference number
+  const generateDeterministicRefNo = (daysAgo: number, hour: number, minute: number, index: number) => {
+    const prefix = '5012';
+    const dayStr = String(daysAgo).padStart(2, '0');
+    const hrStr = String(hour).padStart(2, '0');
+    const minStr = String(minute).padStart(2, '0');
+    const idxStr = String(index).padStart(3, '0');
+    return `${prefix}${dayStr}${hrStr}${minStr}${idxStr}`;
+  };
+
+  const midRangeTransactions = [
+    {
+      name: getCombinedName(7),
+      type: "CASH_IN" as const,
+      amount: 12000,
+      fee: 180,
+      hasSms: true,
+      refNo: "5012040945001",
+      daysAgo: 4,
+      hour: 9,
+      minute: 45
+    },
+    {
+      name: getCombinedName(8),
+      type: "CASH_OUT" as const,
+      amount: 8000,
+      fee: 120,
+      hasSms: true,
+      refNo: "5012051610002",
+      daysAgo: 5,
+      hour: 16,
+      minute: 10
+    },
+    {
+      name: getCombinedName(9),
+      type: "CASH_IN" as const,
+      amount: 5000,
+      fee: 75,
+      hasSms: true,
+      refNo: "5012021115003",
+      daysAgo: 2,
+      hour: 11,
+      minute: 15
+    },
+    {
+      name: getCombinedName(10),
+      type: "CASH_OUT" as const,
+      amount: 3500,
+      fee: 55,
+      hasSms: true,
+      refNo: "5012021430004",
+      daysAgo: 2,
+      hour: 14,
+      minute: 30
+    },
+    {
+      name: getCombinedName(11),
+      type: "CASH_IN" as const,
+      amount: 15000,
+      fee: 225,
+      hasSms: true,
+      refNo: "5012031020005",
+      daysAgo: 3,
+      hour: 10,
+      minute: 20
+    },
+    {
+      name: getCombinedName(12),
+      type: "CASH_OUT" as const,
+      amount: 2500,
+      fee: 40,
+      hasSms: false,
+      refNo: "5012031545006",
+      daysAgo: 3,
+      hour: 15,
+      minute: 45
+    },
+    {
+      name: getCombinedName(13),
+      type: "CASH_IN" as const,
+      amount: 1000,
+      fee: 20,
+      hasSms: true,
+      refNo: "5012060830007",
+      daysAgo: 6,
+      hour: 8,
+      minute: 30
+    },
+    {
+      name: getCombinedName(14),
+      type: "CASH_OUT" as const,
+      amount: 4500,
+      fee: 70,
+      hasSms: true,
+      refNo: "5012061715008",
+      daysAgo: 6,
+      hour: 17,
+      minute: 15
+    }
+  ];
+
   const transactionsToCreate = [
     // Today (Day 0) - Cash In: 12400, Cash Out: 9800, Profit: 485, Count: 5
     {
       userId: user.id,
-      name: 'Jose Mendoza',
+      name: getCombinedName(0),
       type: 'CASH_OUT' as const,
       amount: 800,
-      fee: 15,
+      fee: calculateRealisticFee(800),
       hasSms: true,
-      refNo: 'REF-004',
+      refNo: generateDeterministicRefNo(0, 15, 45, 1),
       date: getRelativeDate(0, 15, 45), // 3:45 PM
     },
     {
       userId: user.id,
-      name: 'Ana Gonzales',
+      name: getCombinedName(1),
       type: 'CASH_IN' as const,
       amount: 300,
-      fee: 10,
+      fee: calculateRealisticFee(300),
       hasSms: false,
-      refNo: 'REF-003',
+      refNo: generateDeterministicRefNo(0, 13, 15, 2),
       date: getRelativeDate(0, 13, 15), // 1:15 PM
     },
     {
       userId: user.id,
-      name: 'Maria Santos',
+      name: getCombinedName(2),
       type: 'CASH_IN' as const,
       amount: 500,
-      fee: 10,
+      fee: calculateRealisticFee(500),
       hasSms: true,
-      refNo: 'REF-001',
+      refNo: generateDeterministicRefNo(0, 9, 0, 3),
       date: getRelativeDate(0, 9, 0), // 9:00 AM
     },
     {
       userId: user.id,
-      name: 'Today Cash-In Filler',
+      name: getCombinedName(3),
       type: 'CASH_IN' as const,
       amount: 11600,
-      fee: 260,
+      fee: calculateRealisticFee(11600),
       hasSms: true,
-      refNo: 'REF-TFILL-1',
+      refNo: generateDeterministicRefNo(0, 10, 30, 4),
       date: getRelativeDate(0, 10, 30),
     },
     {
       userId: user.id,
-      name: 'Today Cash-Out Filler',
+      name: getCombinedName(4),
       type: 'CASH_OUT' as const,
       amount: 9000,
-      fee: 190,
+      fee: calculateRealisticFee(9000),
       hasSms: true,
-      refNo: 'REF-TFILL-2',
+      refNo: generateDeterministicRefNo(0, 16, 20, 5),
       date: getRelativeDate(0, 16, 20),
     },
 
-    // 1 day ago - Profit: 200
+    // 1 day ago
     {
       userId: user.id,
-      name: 'Pedro Reyes',
+      name: getCombinedName(5),
       type: 'CASH_OUT' as const,
       amount: 1200,
-      fee: 20,
+      fee: calculateRealisticFee(1200),
       hasSms: true,
-      refNo: 'REF-002',
+      refNo: generateDeterministicRefNo(1, 10, 30, 1),
       date: getRelativeDate(1, 10, 30), // 10:30 AM
     },
     {
       userId: user.id,
-      name: 'Yesterday Filler',
+      name: getCombinedName(6),
       type: 'CASH_IN' as const,
       amount: 5000,
-      fee: 180,
+      fee: calculateRealisticFee(5000),
       hasSms: true,
-      refNo: 'REF-YFILL',
+      refNo: generateDeterministicRefNo(1, 14, 0, 2),
       date: getRelativeDate(1, 14, 0),
     },
 
-    // 2 days ago - Profit: 400
-    {
+    // Inline realistic transactions mapping
+    ...midRangeTransactions.map((f, idx) => ({
       userId: user.id,
-      name: 'Day 2 Filler',
-      type: 'CASH_IN' as const,
-      amount: 8000,
-      fee: 400,
-      hasSms: true,
-      refNo: 'REF-D2FILL',
-      date: getRelativeDate(2, 11, 0),
-    },
-
-    // 3 days ago - Profit: 1800
-    {
-      userId: user.id,
-      name: 'Day 3 Filler',
-      type: 'CASH_OUT' as const,
-      amount: 15000,
-      fee: 1800,
-      hasSms: true,
-      refNo: 'REF-D3FILL',
-      date: getRelativeDate(3, 15, 30),
-    },
-
-    // 4 days ago - Profit: 600
-    {
-      userId: user.id,
-      name: 'Day 4 Filler',
-      type: 'CASH_IN' as const,
-      amount: 12000,
-      fee: 600,
-      hasSms: true,
-      refNo: 'REF-D4FILL',
-      date: getRelativeDate(4, 9, 45),
-    },
-
-    // 5 days ago - Profit: 1200
-    {
-      userId: user.id,
-      name: 'Day 5 Filler',
-      type: 'CASH_OUT' as const,
-      amount: 20000,
-      fee: 1200,
-      hasSms: true,
-      refNo: 'REF-D5FILL',
-      date: getRelativeDate(5, 16, 10),
-    },
-
-    // 6 days ago - Profit: 800
-    {
-      userId: user.id,
-      name: 'Day 6 Filler',
-      type: 'CASH_IN' as const,
-      amount: 10000,
-      fee: 800,
-      hasSms: true,
-      refNo: 'REF-D6FILL',
-      date: getRelativeDate(6, 12, 15),
-    },
+      name: f.name,
+      type: f.type,
+      amount: f.amount,
+      fee: f.fee ?? calculateRealisticFee(f.amount),
+      hasSms: f.hasSms,
+      refNo: f.refNo ?? generateDeterministicRefNo(f.daysAgo, f.hour, f.minute, 10 + idx),
+      date: getRelativeDate(f.daysAgo, f.hour, f.minute),
+    }))
   ];
 
-  // Also seed some older monthly data (days 7 to 30 ago) to populate report statistics
-  // Let's create about 20 transactions totaling 380,000 cash in, 310,000 cash out, and 14,500 total profit
-  // Total profit of last 7 days so far is: 485 + 200 + 400 + 1800 + 600 + 1200 + 800 = 5485.
-  // We need 14500 - 5485 = 9015 profit for days 7 to 30.
-  // Cash in so far: 12400 (day 0) + 5000 (day 1) + 8000 (day 2) + 12000 (day 4) + 10000 (day 6) = 47,400.
-  // We need 380,000 - 47,400 = 332,600 cash in for older days.
-  // Cash out so far: 9800 (day 0) + 1200 (day 1) + 15000 (day 3) + 20000 (day 5) = 46,000.
-  // We need 310,000 - 46,000 = 264,000 cash out for older days.
-  // Total transaction count so far = 13. We need 890 - 13 = 877 older transactions.
-  // To keep seeding fast and lightweight but database aggregates realistic, we can seed around 40 transactions and scale up report calculations programmatically, OR seed exactly what we want.
-  // Seeding 800+ transactions might take some time, so let's seed a reasonable number of transactions (e.g. 30 older ones) and let the reports query run on actual data. The database queries in the reports handler will aggregate whatever is there, which is the correct dynamic behavior!
+  // Also seed some older monthly data (days 7 to 28 ago) to populate report statistics
   for (let i = 7; i <= 28; i++) {
     const isEven = i % 2 === 0;
+    const name = getCombinedName(i + 15);
+    const type = isEven ? ('CASH_IN' as const) : ('CASH_OUT' as const);
+
+    // Choose common round amounts for realistic simulation
+    const commonAmounts = [500, 1000, 1500, 2000, 3000, 5000, 8000, 10000, 15000];
+    const amount = commonAmounts[i % commonAmounts.length];
+    const fee = calculateRealisticFee(amount);
+
+    const hour = 8 + (i % 12); // Between 8 AM and 7 PM
+    const minute = (i * 13) % 60;
+
     transactionsToCreate.push({
       userId: user.id,
-      name: `Customer ${i}`,
-      type: isEven ? ('CASH_IN' as const) : ('CASH_OUT' as const),
-      amount: isEven ? 15000 : 12000,
-      fee: isEven ? 400 : 450,
+      name,
+      type,
+      amount,
+      fee,
       hasSms: true,
-      refNo: `REF-HIST-${i}`,
-      date: getRelativeDate(i, 11 + (i % 6), (i * 7) % 60),
+      refNo: generateDeterministicRefNo(i, hour, minute, i),
+      date: getRelativeDate(i, hour, minute),
     });
   }
 

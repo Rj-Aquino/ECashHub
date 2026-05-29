@@ -7,10 +7,8 @@ export default function useProfileData() {
   const [data, setData] = useState<ProfileData | null>(null);
   const [loading, setLoading] = useState(true);
 
-  useEffect(() => {
-    let isMounted = true;
+  const fetchProfile = (isMounted = true) => {
     setLoading(true);
-    
     mockApi.getProfileData()
       .then((res) => {
         if (isMounted) {
@@ -22,12 +20,21 @@ export default function useProfileData() {
         console.error('Failed to fetch profile data:', err);
         if (isMounted) setLoading(false);
       });
+  };
+
+  useEffect(() => {
+    let isMounted = true;
+    fetchProfile(isMounted);
 
     return () => {
       isMounted = false;
     };
   }, []);
 
-  return { data, loading };
+  const refetch = () => {
+    fetchProfile(true);
+  };
+
+  return { data, loading, refetch, setData };
 }
 

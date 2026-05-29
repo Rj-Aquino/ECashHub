@@ -17,15 +17,23 @@ export interface Transaction {
   id: string;
   name: string;
   type: TransactionType;
-  time: string;
+  createdAt: string;
   amount: number;
   fee: number;
   hasSms: boolean;
 }
 
-export interface DetailedTransaction extends Transaction {
-  date: string;
+export interface DetailedTransaction {
+  id: string;
+  name: string;
+  type: TransactionType;
+  amount: number;
+  fee: number;
+  hasSms: boolean;
   refNo: string;
+
+  // 🔥 NEW SINGLE SOURCE OF TRUTH
+  createdAt: string;
 }
 
 export interface HomeData {
@@ -175,6 +183,9 @@ export const api = {
 
   getProfileData: (): Promise<ProfileData> =>
     get('/profile'),
+
+  updateProfileData: (updated: { name: string; storeName: string }): Promise<ProfileData> =>
+    put('/profile', { fullName: updated.name, storeName: updated.storeName }),
 
   updateProfilePermission: (granted: 'GRANTED' | 'DENIED'): Promise<ProfileData> =>
     patch('/profile/permission', { smsPermission: granted }),

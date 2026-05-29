@@ -1,4 +1,5 @@
-import { useState, useEffect } from 'react';
+import { useState, useCallback } from 'react';
+import { useFocusEffect } from 'expo-router';
 import { mockApi, HomeData } from '@/services/api';
 
 export type { Transaction, HomeData } from '@/services/api';
@@ -7,27 +8,24 @@ export default function useHomeData() {
   const [data, setData] = useState<HomeData | null>(null);
   const [loading, setLoading] = useState(true);
 
-  useEffect(() => {
-    let isMounted = true;
-    setLoading(true);
-
+  const fetchHomeData = useCallback(() => {
     mockApi.getHomeSummary()
       .then((res) => {
-        if (isMounted) {
-          setData(res);
-          setLoading(false);
-        }
+        setData(res);
+        setLoading(false);
       })
       .catch((err) => {
         console.error('Failed to fetch home data:', err);
-        if (isMounted) setLoading(false);
+        setLoading(false);
       });
-
-    return () => {
-      isMounted = false;
-    };
   }, []);
 
-  return { data, loading };
+  useFocusEffect(
+    useCallback(() => {
+      fetchHomeData();
+    }, [fetchHomeData])
+  );
+
+  return { data, loading, refetch: fetchHomeData };
 }
 

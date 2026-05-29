@@ -66,7 +66,6 @@ export default function ThisWeek({
                 <CreditCard size={24} color={TailwindColors.blue.DEFAULT} />
               </View>
             </View>
-            tail
             <Text style={styles.statLabel}>Transaction</Text>
             <Text style={styles.statValue}>{transactions}</Text>
           </View>

@@ -12,7 +12,7 @@ interface Transaction {
   id: string;
   name: string;
   type: 'Cash In' | 'Cash Out';
-  time: string;
+  createdAt: string;
   amount: number;
   fee: number;
   hasSms: boolean;
@@ -109,14 +109,11 @@ router.get('/', async (_req: Request, res: Response, next: NextFunction) => {
     });
 
     const recentTransactions: Transaction[] = recentDbTxns.map((t: DbTransaction) => {
-      const dateObj = new Date(t.date);
-      const timeStr = dateObj.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', hour12: true });
-
       return {
         id: t.id,
         name: t.name,
         type: t.type === 'CASH_IN' ? 'Cash In' : 'Cash Out',
-        time: timeStr,
+        createdAt: t.date.toISOString(),
         amount: t.amount,
         fee: t.fee,
         hasSms: t.hasSms,

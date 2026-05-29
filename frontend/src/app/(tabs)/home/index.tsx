@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import {
   View,
   Text,
@@ -6,6 +6,7 @@ import {
   Pressable,
   ActivityIndicator,
   ScrollView,
+  DeviceEventEmitter,
 } from "react-native";
 
 import AppBaseLayout from "@/components/layout/AppBaseLayout";
@@ -17,6 +18,7 @@ import RecentTransactions from "./components/RecentTransactions";
 import useHomeData from "./hooks/useHomeData";
 import BaseModal from "@/components/ui/BaseModal";
 
+import useSmsListener from "../transaction/hooks/useSmsListener";
 import {
   TextColors,
   AccentColors,
@@ -26,6 +28,7 @@ import {
   BgColors,
 } from "@/constants/tokens";
 import ThisWeek from "./components/ThisWeek";
+import { SMS_SIMULATED_EVENT } from "@/app/(tabs)/profile/components/dummy";
 
 // ============================================================
 // Section Header Helper
@@ -59,8 +62,19 @@ function SectionHeader({
 // ============================================================
 
 export default function HomeScreen() {
-  const { data, loading } = useHomeData();
+  const { data, loading, refetch } = useHomeData();
   const [isRecentModalVisible, setIsRecentModalVisible] = useState(false);
+
+  // Start background SMS listener and reload dashboard on incoming records
+  const { forceParseTestSms } = useSmsListener({
+    onTransactionRecorded: refetch,
+  });
+
+  // Reload when a simulated SMS is fired from the Dummy component
+  useEffect(() => {
+    const sub = DeviceEventEmitter.addListener(SMS_SIMULATED_EVENT, refetch);
+    return () => sub.remove();
+  }, [refetch]);
 
   if (loading || !data) {
     return (
@@ -127,7 +141,7 @@ export default function HomeScreen() {
 const styles = StyleSheet.create({
   contentStyle: {
     paddingTop: 0,
-    paddingBottom: Space["4xl"], // Give extra space at bottom
+    paddingBottom: Space["4xl"],
   },
   loadingContainer: {
     flex: 1,

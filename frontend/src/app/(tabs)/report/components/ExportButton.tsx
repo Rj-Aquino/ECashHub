@@ -17,12 +17,17 @@ import {
 
 interface ExportButtonProps {
   onPress: () => void;
+  disabled?: boolean;
+  title?: string;
 }
 
-export default function ExportButton({ onPress }: ExportButtonProps) {
+export default function ExportButton({ onPress, disabled = false, title = "EXPORT FULL REPORT (.PDF)" }: ExportButtonProps) {
   return (
-    <Pressable style={styles.button} onPress={onPress}>
-      <Text style={styles.text}>EXPORT FULL REPORT (.PDF)</Text>
+    <Pressable
+      style={[styles.button, disabled ? styles.disabledButton : undefined]}
+      onPress={onPress}
+      disabled={disabled}>
+      <Text style={styles.text}>{title}</Text>
     </Pressable>
   );
 }
@@ -41,6 +46,11 @@ const styles = StyleSheet.create({
     shadowOpacity: 0.8,
     shadowRadius: 15,
     elevation: 10,
+  },
+  disabledButton: {
+    opacity: 0.6,
+    shadowOpacity: 0,
+    elevation: 0,
   },
   text: {
     fontSize: FontSize.body,

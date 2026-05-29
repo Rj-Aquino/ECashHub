@@ -1,5 +1,5 @@
-import React, { useEffect, useState } from 'react';
-import { View, Text, StyleSheet, Pressable, ScrollView, Animated as RNAnimated } from 'react-native';
+import React, { useEffect, useRef, useState, useCallback } from 'react';
+import { View, Text, StyleSheet, Pressable, ActivityIndicator, Alert } from 'react-native';
 import Animated, {
   useSharedValue,
   useAnimatedStyle,
@@ -9,7 +9,10 @@ import Animated, {
   Easing,
   interpolate,
 } from 'react-native-reanimated';
-import { RefreshCw, Zap, Scan, CheckCircle } from 'lucide-react-native';
+import { RefreshCw, CheckCircle, Upload } from 'lucide-react-native';
+import * as ImagePicker from 'expo-image-picker';
+import TextRecognition, { TextRecognitionScript } from '@react-native-ml-kit/text-recognition';
+import { useFocusEffect } from 'expo-router';
 import { useOcrProcessor } from './hooks/useOcrProcessor';
 import OcrCameraView from './components/OcrCameraView';
 import ScannerStatusPill from './components/ScannerStatusPill';
@@ -32,14 +35,81 @@ export default function ScannerScreen() {
     extractedAmount,
     matchedTransaction,
     matchStatus,
+    errorMessage,
     processOcrText,
     resetScanner,
     triggerSimulatedScan,
+    refetchTransactions,
   } = useOcrProcessor();
 
-  const [cameraActive, setCameraActive] = useState(true);
+  useFocusEffect(
+    useCallback(() => {
+      refetchTransactions();
+    }, [refetchTransactions])
+  );
 
-  // Laser scanner animation shared value
+  const [cameraActive, setCameraActive] = useState(true);
+  const [isPickingImage, setIsPickingImage] = useState(false);
+
+  // Ref to the OcrCameraView reset function — called when "SCAN NEW RECEIPT" is tapped
+  const resetCameraScanRef = useRef<() => void>(undefined);
+
+  const handleReset = () => {
+    resetScanner();
+    // Re-enable scanning in the camera view
+    resetCameraScanRef.current?.();
+  };
+
+  const pickImageAndProcess = async () => {
+    if (isPickingImage) return;
+    setIsPickingImage(true);
+    try {
+      const permissionResult = await ImagePicker.requestMediaLibraryPermissionsAsync();
+      if (!permissionResult.granted) {
+        Alert.alert("Permission Required", "Permission to access your gallery is required to scan receipt images.");
+        setIsPickingImage(false);
+        return;
+      }
+
+      const pickerResult = await ImagePicker.launchImageLibraryAsync({
+        mediaTypes: ImagePicker.MediaTypeOptions.Images,
+        allowsEditing: false,
+        quality: 1,
+      });
+
+      if (pickerResult.canceled || !pickerResult.assets?.[0]?.uri) {
+        setIsPickingImage(false);
+        return;
+      }
+
+      const imageUri = pickerResult.assets[0].uri;
+
+      try {
+        const result = await TextRecognition.recognize(
+          imageUri,
+          TextRecognitionScript.LATIN
+        );
+        if (result && result.text && result.text.trim().length > 0) {
+          processOcrText(result.text.trim());
+        } else {
+          Alert.alert("No Text Detected", "We couldn't find any readable text in the selected image. Please try a clearer receipt.");
+        }
+      } catch (ocrError) {
+        console.error("Gallery OCR failed natively:", ocrError);
+        Alert.alert(
+          "Analysis Error",
+          "We could not process the receipt image natively. Please make sure the receipt is clear and try again."
+        );
+      }
+    } catch (err) {
+      console.error("Failed to pick image:", err);
+      Alert.alert("Error", "Failed to select or process the image.");
+    } finally {
+      setIsPickingImage(false);
+    }
+  };
+
+  // Laser scanner animation
   const laserPosition = useSharedValue(0);
 
   useEffect(() => {
@@ -48,17 +118,14 @@ export default function ScannerScreen() {
         withTiming(1, { duration: 2500, easing: Easing.inOut(Easing.quad) }),
         withTiming(0, { duration: 2500, easing: Easing.inOut(Easing.quad) })
       ),
-      -1, // Infinite
+      -1,
       true
     );
   }, []);
 
   const animatedLaserStyle = useAnimatedStyle(() => {
-    // Restricts the laser line sweep inside the 200px height scanbox
     const top = interpolate(laserPosition.value, [0, 1], [6, 194]);
-    return {
-      top,
-    };
+    return { top };
   });
 
   return (
@@ -78,47 +145,60 @@ export default function ScannerScreen() {
       <View style={styles.viewfinderWrapper}>
         <View style={styles.viewfinder}>
           <OcrCameraView
-            isActive={cameraActive && matchStatus === 'WAITING'}
+            isActive={cameraActive}
+            scanningAllowed={matchStatus === 'WAITING'}
             onTextRecognized={processOcrText}
             triggerSimulatedScan={triggerSimulatedScan}
+            onResetScan={(fn) => { resetCameraScanRef.current = fn; }}
           />
-          
-          {/* Real-time scanning UI Overlay (only active when WAITING) */}
+          {/* Laser overlay – only when waiting */}
           {matchStatus === 'WAITING' && (
             <View style={StyleSheet.absoluteFill} pointerEvents="none">
-              
-              {/* Semi-transparent scan target masking */}
               <View style={styles.maskDark} />
-              
-              {/* Central scan bracket overlay */}
               <View style={styles.scanTargetArea}>
-                
-                {/* Glowing Laser Sweep Line */}
                 <Animated.View style={[styles.laserLine, animatedLaserStyle]} />
-                
-                {/* HUD Scan Box Corner Targets */}
                 <View style={[styles.corner, styles.topLeft]} />
                 <View style={[styles.corner, styles.topRight]} />
                 <View style={[styles.corner, styles.bottomLeft]} />
                 <View style={[styles.corner, styles.bottomRight]} />
               </View>
-              
               <View style={styles.maskDark} />
             </View>
           )}
-
-          {/* Verification Secured Screen Overlay */}
+          {/* Match overlay */}
           {matchStatus === 'MATCH' && (
             <View style={styles.verificationOverlay}>
               <CheckCircle size={44} color="#10B981" />
               <Text style={styles.overlayTitle}>SECURED MATCH</Text>
-              <Text style={styles.overlayText}>
-                Reference Number and Amount are fully verified against our database.
-              </Text>
+              <Text style={styles.overlayText}>Reference Number and Amount are fully verified against our database.</Text>
             </View>
           )}
         </View>
       </View>
+
+      {/* Choose from Gallery Button */}
+      {matchStatus === 'WAITING' && (
+        <View style={styles.galleryButtonContainer}>
+          <Pressable
+            style={({ pressed }) => [
+              styles.galleryBtn,
+              pressed && styles.galleryBtnPressed,
+              isPickingImage && styles.galleryBtnDisabled
+            ]}
+            onPress={pickImageAndProcess}
+            disabled={isPickingImage}
+          >
+            {isPickingImage ? (
+              <ActivityIndicator size="small" color="#FFFFFF" />
+            ) : (
+              <Upload size={16} color="#FFFFFF" />
+            )}
+            <Text style={styles.galleryBtnText}>
+              {isPickingImage ? "PROCESSING..." : "CHOOSE FROM GALLERY"}
+            </Text>
+          </Pressable>
+        </View>
+      )}
 
       {/* Dynamic Status Badging */}
       <ScannerStatusPill status={matchStatus} />
@@ -129,19 +209,19 @@ export default function ScannerScreen() {
         extractedAmount={extractedAmount}
         matchedTransaction={matchedTransaction}
         status={matchStatus}
+        errorMessage={errorMessage}
       />
 
-      {/* Action buttons (Reset Scanner) */}
+      {/* Action buttons — shown after a scan result */}
       {matchStatus !== 'WAITING' && (
         <View style={styles.actionContainer}>
-          <Pressable style={styles.resetBtn} onPress={resetScanner}>
+          <Pressable style={styles.resetBtn} onPress={handleReset}>
             <RefreshCw size={16} color="#FFFFFF" />
             <Text style={styles.resetBtnText}>SCAN NEW RECEIPT</Text>
           </Pressable>
         </View>
       )}
 
-      {/* Additional details footer padding */}
       <View style={styles.footerSpacing} />
     </AppBaseLayout>
   );
@@ -214,7 +294,6 @@ const styles = StyleSheet.create({
     shadowRadius: 6,
     elevation: 5,
   },
-  // Retro corner brackets
   corner: {
     position: 'absolute',
     width: 16,
@@ -274,6 +353,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     marginTop: Space.lg,
+    gap: Space.sm,
   },
   resetBtn: {
     flexDirection: 'row',
@@ -290,6 +370,42 @@ const styles = StyleSheet.create({
     shadowRadius: 6,
   },
   resetBtnText: {
+    color: '#FFFFFF',
+    fontWeight: FontWeight.bold,
+    fontSize: FontSize.body,
+    letterSpacing: 0.5,
+  },
+  galleryButtonContainer: {
+    alignItems: 'center',
+    marginVertical: Space.sm,
+    paddingHorizontal: Space.md,
+  },
+  galleryBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: '#1E293B',
+    borderWidth: 1,
+    borderColor: '#334155',
+    paddingHorizontal: Space.xl,
+    paddingVertical: Space.sm + 2,
+    borderRadius: Radius.full,
+    gap: Space.xs,
+    width: '100%',
+    elevation: 2,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.1,
+    shadowRadius: 4,
+  },
+  galleryBtnPressed: {
+    opacity: 0.8,
+    backgroundColor: '#0F172A',
+  },
+  galleryBtnDisabled: {
+    opacity: 0.6,
+  },
+  galleryBtnText: {
     color: '#FFFFFF',
     fontWeight: FontWeight.bold,
     fontSize: FontSize.body,

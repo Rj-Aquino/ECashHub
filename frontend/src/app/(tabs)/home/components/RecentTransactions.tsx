@@ -1,3 +1,4 @@
+import React from "react";
 import { Badge } from "@/components/ui/Badge";
 import { Card } from "@/components/ui/Card";
 import {
@@ -38,6 +39,14 @@ export default function RecentTransactions({
   onActionPress,
   hideHeader = false,
 }: RecentTransactionsProps) {
+  const sortedTransactions = React.useMemo(() => {
+    return [...transactions].sort((a, b) => {
+      const dateA = new Date(a.createdAt).getTime();
+      const dateB = new Date(b.createdAt).getTime();
+      return dateB - dateA; // newest first
+    });
+  }, [transactions]);
+
   return (
     <Section>
       {!hideHeader && (
@@ -50,17 +59,12 @@ export default function RecentTransactions({
         </SectionHeader>
       )}
       <SectionContent>
-        {transactions.map((tx) => {
+        {sortedTransactions.map((tx) => {
           const isNegative = tx.amount < 0;
-          const typeColor = isNegative
-            ? TailwindColors.red.DEFAULT
-            : TailwindColors.green.DEFAULT;
+          const typeColor = isNegative ? TailwindColors.red.DEFAULT : TailwindColors.green.DEFAULT;
           const avatarColor = isNegative
             ? { bg: TailwindColors.red[20], border: TailwindColors.red[50] }
-            : {
-                bg: TailwindColors.green[20],
-                border: TailwindColors.green[50],
-              };
+            : { bg: TailwindColors.green[20], border: TailwindColors.green[50] };
 
           return (
             <Card style={styles.card} key={tx.id}>
@@ -97,7 +101,13 @@ export default function RecentTransactions({
                       <ArrowUpRight size={12} color={typeColor} />
                     )}
                   </Badge>
-                  <Text style={styles.dateTime}>8:59 AM</Text>
+                  <Text style={styles.dateTime}>
+                    {new Date(tx.createdAt).toLocaleTimeString("en-US", {
+                      hour: "numeric",
+                      minute: "2-digit",
+                      hour12: true,
+                    })}
+                  </Text>
                 </View>
               </View>
 

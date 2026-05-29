@@ -146,7 +146,7 @@ const toastStyles = StyleSheet.create({
   },
   description: {
     fontSize: 13,
-    color: TextColors.primary,
+    color: TextColors.primary.DEFAULT,
     opacity: 0.8,
   },
 });

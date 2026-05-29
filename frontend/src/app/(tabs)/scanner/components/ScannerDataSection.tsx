@@ -9,6 +9,7 @@ import {
   ArrowLeftRight,
   Check,
   X,
+  FileX,
 } from "lucide-react-native";
 import {
   BgColors,
@@ -25,6 +26,7 @@ interface ScannerDataSectionProps {
   extractedAmount: number | null;
   matchedTransaction: DetailedTransaction | null;
   status: MatchStatus;
+  errorMessage?: string | null;
 }
 
 export default function ScannerDataSection({
@@ -32,22 +34,27 @@ export default function ScannerDataSection({
   extractedAmount,
   matchedTransaction,
   status,
+  errorMessage,
 }: ScannerDataSectionProps) {
-  // Styling based on matching state
   const isMatch = status === "MATCH";
   const isMismatch = status === "MISMATCH";
+  const isInvalid = status === "INVALID";
 
   const cardBorderColor = isMatch
     ? "#10B981"
     : isMismatch
       ? "#EF4444"
-      : BorderColors.default;
+      : isInvalid
+        ? "#F59E0B"
+        : BorderColors.default;
 
   const cardGlow = isMatch
     ? "rgba(16, 185, 129, 0.05)"
     : isMismatch
       ? "rgba(239, 68, 68, 0.05)"
-      : "rgba(255, 255, 255, 0.01)";
+      : isInvalid
+        ? "rgba(245, 158, 11, 0.05)"
+        : "rgba(255, 255, 255, 0.01)";
 
   return (
     <View
@@ -57,127 +64,151 @@ export default function ScannerDataSection({
       ]}>
       {/* Header section */}
       <View style={styles.header}>
-        <ArrowLeftRight
-          size={18}
-          color={
-            isMatch ? "#10B981" : isMismatch ? "#EF4444" : TextColors.secondary
-          }
-        />
+        {isInvalid ? (
+          <FileX size={18} color="#F59E0B" />
+        ) : (
+          <ArrowLeftRight
+            size={18}
+            color={
+              isMatch ? "#10B981" : isMismatch ? "#EF4444" : TextColors.secondary
+            }
+          />
+        )}
         <Text
           style={[
             styles.headerText,
             isMatch && styles.successText,
             isMismatch && styles.mismatchText,
+            isInvalid && styles.invalidText,
           ]}>
           {isMatch
             ? "VERIFICATION SECURED"
             : isMismatch
               ? "VERIFICATION FAILURE"
-              : "REAL-TIME MATCH VERIFIER"}
+              : isInvalid
+                ? "UNREADABLE RECEIPT"
+                : "REAL-TIME MATCH VERIFIER"}
         </Text>
       </View>
 
-      {/* Side-by-side comparison tables */}
-      <View style={styles.grid}>
-        {/* Camera OCR Card */}
-        <View style={styles.card}>
-          <View style={styles.cardHeader}>
-            <Scan size={14} color={TextColors.secondary} />
-            <Text style={styles.cardTitle}>OCR EXTRACTED</Text>
+      {/* INVALID early-exit: show explanation instead of data cards */}
+      {isInvalid ? (
+        <View style={styles.invalidContainer}>
+          <Text style={styles.invalidMessage}>
+            {errorMessage || "No reference number or amount could be read from this image. Please ensure the receipt is clear, well-lit, and shows the reference number and amount."}
+          </Text>
+        </View>
+      ) : (
+        <>
+          <View style={styles.grid}>
+            {/* OCR Extracted Card */}
+            <View style={styles.card}>
+              <View style={styles.cardHeader}>
+                <Scan size={14} color={TextColors.secondary} />
+                <Text style={styles.cardTitle}>OCR EXTRACTED</Text>
+              </View>
+
+              <View style={styles.dataGroup}>
+                <Text style={styles.label}>REF NO</Text>
+                <Text
+                  style={[
+                    styles.value,
+                    extractedRef ? styles.activeText : styles.scanningText,
+                  ]}
+                  numberOfLines={1}>
+                  {extractedRef || "SCANNING..."}
+                </Text>
+              </View>
+
+              <View style={styles.dataGroup}>
+                <Text style={styles.label}>AMOUNT</Text>
+                <Text
+                  style={[
+                    styles.value,
+                    extractedAmount !== null
+                      ? styles.activeText
+                      : styles.scanningText,
+                  ]}>
+                  {extractedAmount !== null
+                    ? `₱${extractedAmount.toLocaleString("en-US", { minimumFractionDigits: 2 })}`
+                    : "SCANNING..."}
+                </Text>
+              </View>
+            </View>
+
+            {/* Divider */}
+            <View style={styles.divider} />
+
+            {/* Database SMS Card */}
+            <View style={styles.card}>
+              <View style={styles.cardHeader}>
+                <Database size={14} color={TextColors.secondary} />
+                <Text style={styles.cardTitle}>SMS RECORD DATA</Text>
+              </View>
+
+              <View style={styles.dataGroup}>
+                <Text style={styles.label}>RECORD REF</Text>
+                <Text
+                  style={[
+                    styles.value,
+                    matchedTransaction ? styles.activeText : styles.waitingText,
+                  ]}
+                  numberOfLines={1}>
+                  {matchedTransaction?.refNo || "WAITING..."}
+                </Text>
+              </View>
+
+              <View style={styles.dataGroup}>
+                <Text style={styles.label}>RECORD AMT</Text>
+                <Text
+                  style={[
+                    styles.value,
+                    matchedTransaction ? styles.activeText : styles.waitingText,
+                  ]}>
+                  {matchedTransaction
+                    ? `₱${Math.abs(matchedTransaction.amount).toLocaleString("en-US", { minimumFractionDigits: 2 })}`
+                    : "WAITING..."}
+                </Text>
+              </View>
+            </View>
           </View>
 
-          <View style={styles.dataGroup}>
-            <Text style={styles.label}>REF NO</Text>
-            <Text
+          {/* Customer Verification Footer Banner */}
+          {matchedTransaction && (
+            <View
               style={[
-                styles.value,
-                extractedRef ? styles.activeText : styles.scanningText,
-              ]}
-              numberOfLines={1}>
-              {extractedRef || "SCANNING..."}
-            </Text>
-          </View>
-
-          <View style={styles.dataGroup}>
-            <Text style={styles.label}>AMOUNT</Text>
-            <Text
-              style={[
-                styles.value,
-                extractedAmount !== null
-                  ? styles.activeText
-                  : styles.scanningText,
+                styles.footerBanner,
+                { borderColor: isMatch ? "#10B981" : "#EF4444" },
               ]}>
-              {extractedAmount !== null
-                ? `₱${extractedAmount.toLocaleString("en-US", { minimumFractionDigits: 2 })}`
-                : "SCANNING..."}
-            </Text>
-          </View>
-        </View>
+              <View style={styles.footerRow}>
+                <UserRound size={16} color={TextColors.secondary} />
+                <Text style={styles.footerLabel}>CUSTOMER:</Text>
+                <Text style={styles.footerValue}>{matchedTransaction.name}</Text>
+              </View>
+              <View
+                style={[
+                  styles.badge,
+                  { backgroundColor: isMatch ? "#10B981" : "#EF4444" },
+                ]}>
+                {isMatch ? (
+                  <Check size={14} color="#FFFFFF" />
+                ) : (
+                  <X size={14} color="#FFFFFF" />
+                )}
+                <Text style={styles.badgeText}>
+                  {isMatch ? "PASSED" : "FAILED"}
+                </Text>
+              </View>
+            </View>
+          )}
 
-        {/* Divider */}
-        <View style={styles.divider} />
-
-        {/* Database SMS Card */}
-        <View style={styles.card}>
-          <View style={styles.cardHeader}>
-            <Database size={14} color={TextColors.secondary} />
-            <Text style={styles.cardTitle}>SMS RECORD DATA</Text>
-          </View>
-
-          <View style={styles.dataGroup}>
-            <Text style={styles.label}>RECORD REF</Text>
-            <Text
-              style={[
-                styles.value,
-                matchedTransaction ? styles.activeText : styles.waitingText,
-              ]}
-              numberOfLines={1}>
-              {matchedTransaction?.refNo || "WAITING..."}
-            </Text>
-          </View>
-
-          <View style={styles.dataGroup}>
-            <Text style={styles.label}>RECORD AMT</Text>
-            <Text
-              style={[
-                styles.value,
-                matchedTransaction ? styles.activeText : styles.waitingText,
-              ]}>
-              {matchedTransaction
-                ? `₱${Math.abs(matchedTransaction.amount).toLocaleString("en-US", { minimumFractionDigits: 2 })}`
-                : "WAITING..."}
-            </Text>
-          </View>
-        </View>
-      </View>
-
-      {/* Customer Verification Footer Banner */}
-      {matchedTransaction && (
-        <View
-          style={[
-            styles.footerBanner,
-            { borderColor: isMatch ? "#10B981" : "#EF4444" },
-          ]}>
-          <View style={styles.footerRow}>
-            <UserRound size={16} color={TextColors.secondary} />
-            <Text style={styles.footerLabel}>CUSTOMER:</Text>
-            <Text style={styles.footerValue}>{matchedTransaction.name}</Text>
-          </View>
-          <View
-            style={[
-              styles.badge,
-              { backgroundColor: isMatch ? "#10B981" : "#EF4444" },
-            ]}>
-            {isMatch ? (
-              <Check size={14} color="#FFFFFF" />
-            ) : (
-              <X size={14} color="#FFFFFF" />
-            )}
-            <Text style={styles.badgeText}>
-              {isMatch ? "PASSED" : "FAILED"}
-            </Text>
-          </View>
-        </View>
+          {/* Detailed mismatch error message */}
+          {isMismatch && errorMessage && (
+            <View style={styles.mismatchErrorContainer}>
+              <Text style={styles.mismatchErrorMessage}>{errorMessage}</Text>
+            </View>
+          )}
+        </>
       )}
     </View>
   );
@@ -263,7 +294,7 @@ const styles = StyleSheet.create({
     color: TextColors.primary.DEFAULT,
   },
   scanningText: {
-    color: "#3B82F6", // Sleek scanning blue
+    color: "#3B82F6",
     fontStyle: "italic",
     fontSize: FontSize.subtext,
   },
@@ -311,5 +342,34 @@ const styles = StyleSheet.create({
     fontSize: 9,
     fontWeight: FontWeight.bold,
     letterSpacing: 0.5,
+  },
+  invalidText: {
+    color: "#F59E0B",
+  },
+  invalidContainer: {
+    paddingVertical: Space.md,
+    alignItems: "center",
+    gap: Space.sm,
+  },
+  invalidMessage: {
+    fontSize: FontSize.subtext,
+    color: "#F59E0B",
+    textAlign: "center",
+    lineHeight: 18,
+    opacity: 0.9,
+  },
+  mismatchErrorContainer: {
+    marginTop: Space.md,
+    padding: Space.sm,
+    backgroundColor: "rgba(239, 68, 68, 0.08)",
+    borderRadius: Radius.md,
+    borderWidth: 1,
+    borderColor: "rgba(239, 68, 68, 0.2)",
+  },
+  mismatchErrorMessage: {
+    fontSize: FontSize.subtext,
+    color: "#EF4444",
+    lineHeight: 18,
+    textAlign: "center",
   },
 });

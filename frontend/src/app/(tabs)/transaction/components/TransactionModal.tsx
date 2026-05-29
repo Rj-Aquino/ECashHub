@@ -59,12 +59,24 @@ export default function TransactionModal({
 
         <View style={styles.row}>
           <Text style={styles.label}>Date</Text>
-          <Text style={styles.value}>{transaction.date}</Text>
+          <Text style={styles.value}>
+            {new Date(transaction.createdAt).toLocaleDateString("en-US", {
+              month: "2-digit",
+              day: "2-digit",
+              year: "numeric",
+            })}
+          </Text>
         </View>
 
         <View style={styles.row}>
           <Text style={styles.label}>Time</Text>
-          <Text style={styles.value}>{transaction.time}</Text>
+          <Text style={styles.value}>
+            {new Date(transaction.createdAt).toLocaleTimeString("en-US", {
+              hour: "numeric",
+              minute: "2-digit",
+              hour12: true,
+            })}
+          </Text>
         </View>
 
         <View style={styles.row}>

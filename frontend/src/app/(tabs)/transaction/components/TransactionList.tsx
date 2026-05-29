@@ -40,19 +40,27 @@ export default function TransactionList({
     return `${isNegative ? "- " : ""}₱ ${formatted}`;
   };
 
+  const sortedTransactions = React.useMemo(() => {
+    return [...transactions].sort((a, b) => {
+      const dateA = new Date(a.createdAt).getTime();
+      const dateB = new Date(b.createdAt).getTime();
+      return dateB - dateA; // newest first
+    });
+  }, [transactions]);
+
   return (
     <View style={styles.container}>
-      {transactions.map((tx) => {
+      {sortedTransactions.map((tx) => {
         const isNegative = tx.amount < 0;
         const typeColor = isNegative
           ? {
-              default: TailwindColors.red.DEFAULT,
-              opacity20: TailwindColors.red[20],
-            }
+            default: TailwindColors.red.DEFAULT,
+            opacity20: TailwindColors.red[20],
+          }
           : {
-              default: TailwindColors.green.DEFAULT,
-              opacity20: TailwindColors.red[20],
-            };
+            default: TailwindColors.green.DEFAULT,
+            opacity20: TailwindColors.green[20],
+          };
 
         return (
           <View key={tx.id} style={styles.cardWrapper}>
@@ -79,7 +87,13 @@ export default function TransactionList({
                     title={tx.type}
                     variant={tx.type === "Cash In" ? "success" : "danger"}
                   />
-                  <Text style={styles.dateTime}>{tx.time}</Text>
+                  <Text style={styles.dateTime}>
+                    {new Date(tx.createdAt).toLocaleTimeString("en-US", {
+                      hour: "numeric",
+                      minute: "2-digit",
+                      hour12: true,
+                    })}
+                  </Text>
                 </View>
               </View>
 
