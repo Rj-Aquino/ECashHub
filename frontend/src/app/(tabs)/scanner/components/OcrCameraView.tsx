@@ -93,9 +93,14 @@ export default function OcrCameraView({
     setOcrError(null);
 
     try {
+      // Add a tiny delay (150ms) to allow the hardware buffer to catch up 
+      // and autofocus to settle after the user taps the screen.
+      await new Promise(resolve => setTimeout(resolve, 150));
+
       const photo = await cameraRef.current.takePictureAsync({
-        quality: 0.5,
-        skipProcessing: true,
+        quality: 0.6,
+        // Removed skipProcessing: true so we get the fresh, processed frame 
+        // instead of a potentially stale frame from the viewfinder buffer.
       });
 
       if (photo?.uri) {

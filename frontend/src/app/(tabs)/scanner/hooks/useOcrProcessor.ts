@@ -42,50 +42,47 @@ export function useOcrProcessor() {
     // 1. Parse Reference Number
     // Priority order: ECashHub internal > GCash 13-digit > Maya/generic alpha-num
 
-    let extractedRef: string | null = null;
+    // 1. Parse ALL potential Reference Numbers from the text
+    const refCandidates: string[] = [];
 
     // A. ECashHub internal format: TXN-00012345ABC
-    const ecashRefRegex = /(TXN-\d{8}[A-Z]{3})/i;
-    const ecashMatch = rawText.match(ecashRefRegex);
-    if (ecashMatch) {
-      extractedRef = ecashMatch[1].toUpperCase();
-    }
-
-    // B. GCash Reference: exactly 13 digits, optionally spaced/formatted
-    if (!extractedRef) {
-      // Find all sequences containing digits, spaces, dots, or hyphens (between 10 and 25 characters)
-      const digitCandidateRegex = /[0-9\s.-]{10,25}/g;
-      const candidates = rawText.match(digitCandidateRegex) || [];
-      for (const candidate of candidates) {
-        const cleaned = candidate.replace(/[^0-9]/g, '');
-        if (cleaned.length === 13) {
-          extractedRef = cleaned;
-          break;
-        }
+    const ecashRefRegex = /(TXN-\d{8}[A-Z]{3})/gi;
+    let matchEcash;
+    while ((matchEcash = ecashRefRegex.exec(rawText)) !== null) {
+      if (!refCandidates.includes(matchEcash[1].toUpperCase())) {
+        refCandidates.push(matchEcash[1].toUpperCase());
       }
     }
 
-    // C. Maya / generic alphanumeric: must be prefixed by a ref label to avoid false matches
-    if (!extractedRef) {
-      // Very lenient match for "Ref No" or "Transaction ID" etc.
-      const genericRefRegex = /(?:ref|txn|transaction|trans|confirmation|id)\s*[:.-]?\s*(?:no\.?)?\s*[:.-]?\s*([A-Z0-9]{8,16})(?=[^\w]|$)/i;
-      const genericMatch = rawText.match(genericRefRegex);
-      if (genericMatch) {
-        extractedRef = genericMatch[1].toUpperCase();
+    // B. Labeled Reference Numbers (e.g. "Ref No 12345678")
+    const genericRefRegex = /(?:ref|txn|transaction|trans|confirmation|id)\s*[:.-]?\s*(?:no\.?)?\s*[:.-]?\s*([A-Z0-9]{8,16})(?=[^\w]|$)/gi;
+    let matchGeneric;
+    while ((matchGeneric = genericRefRegex.exec(rawText)) !== null) {
+      if (!refCandidates.includes(matchGeneric[1].toUpperCase())) {
+        refCandidates.push(matchGeneric[1].toUpperCase());
+      }
+    }
+
+    // C. GCash Reference (Fallback): exactly 13 digits without a label
+    const digitCandidateRegex = /[0-9\s.-]{10,25}/g;
+    const digitMatches = rawText.match(digitCandidateRegex) || [];
+    for (const candidate of digitMatches) {
+      const cleaned = candidate.replace(/[^0-9]/g, '');
+      if (cleaned.length === 13 && !refCandidates.includes(cleaned)) {
+        refCandidates.push(cleaned);
       }
     }
 
     // D. Ultimate Fallback: Any standalone 8 to 16 digit/letter string that is NOT a phone number
-    if (!extractedRef) {
-      const fallbackRegex = /(?:^|\s|[:.-])([A-Z0-9]{8,16})(?=$|\s|[:.-])/gi;
-      let fallbackMatch;
-      while ((fallbackMatch = fallbackRegex.exec(rawText)) !== null) {
-        const candidate = fallbackMatch[1].toUpperCase();
-        // Skip phone numbers
-        if (candidate.length === 11 && candidate.startsWith('09')) continue;
-        // Skip common date formats like 06282026 if possible, but it's hard. We will just use the first valid candidate.
-        extractedRef = candidate;
-        break;
+    const fallbackRegex = /(?:^|\s|[:.-])([A-Z0-9]{8,16})(?=$|\s|[:.-])/gi;
+    let fallbackMatch;
+    while ((fallbackMatch = fallbackRegex.exec(rawText)) !== null) {
+      const candidate = fallbackMatch[1].toUpperCase();
+      // Skip phone numbers
+      if (!(candidate.length === 11 && candidate.startsWith('09'))) {
+        if (!refCandidates.includes(candidate)) {
+          refCandidates.push(candidate);
+        }
       }
     }
 
@@ -137,8 +134,8 @@ export function useOcrProcessor() {
       }
     }
 
-    // If nothing detected at all, mark as INVALID (text was found but unreadable as a receipt)
-    if (!extractedRef && !extractedAmount) {
+    // If nothing detected at all, mark as INVALID
+    if (refCandidates.length === 0 && amountCandidates.length === 0) {
       setOcrData(prev => ({
         ...prev,
         rawText,
@@ -152,49 +149,54 @@ export function useOcrProcessor() {
     }
 
     // 3. Match against database transactions
-    let matchedTransaction: DetailedTransaction | null = null;
+    let bestMatchedTx: DetailedTransaction | null = null;
+    let bestExtractedRef: string | null = null;
+    let bestExtractedAmount: number | null = extractedAmount;
     let matchStatus: MatchStatus = 'WAITING';
     let errorMessage: string | null = null;
 
-    if (extractedRef) {
-      // Primary: match by reference number (most reliable)
-      matchedTransaction = transactions.find(
-        tx => tx.refNo.toUpperCase() === extractedRef?.toUpperCase()
-      ) || null;
-
-      if (matchedTransaction) {
-        const txAmountAbs = Math.abs(matchedTransaction.amount);
-        // Check if database transaction amount matches ANY of the extracted candidates
+    // Try to find a PERFECT match first (Ref No AND Amount matches)
+    for (const ref of refCandidates) {
+      const tx = transactions.find(t => t.refNo.toUpperCase() === ref) || null;
+      if (tx) {
+        const txAmountAbs = Math.abs(tx.amount);
         const hasAmountMatch = amountCandidates.some(c => Math.abs(txAmountAbs - c) < 0.1) ||
           (extractedAmount !== null && Math.abs(txAmountAbs - extractedAmount) < 0.1);
 
         if (hasAmountMatch) {
+          bestMatchedTx = tx;
+          bestExtractedRef = ref;
+          bestExtractedAmount = txAmountAbs; // sync amount
           matchStatus = 'MATCH';
-          errorMessage = null;
-          // Synchronize the displayed extracted amount with the matching candidate
-          // so the UI doesn't show conflicting numbers on a successful match.
-          extractedAmount = txAmountAbs;
-        } else {
-          matchStatus = 'MISMATCH';
-          const scannedList = amountCandidates.map(c => `₱${c.toFixed(2)}`).join(', ');
-          errorMessage = `Reference number matches customer "${matchedTransaction.name}", but the amount on the receipt does not match. Scanned amounts: ${scannedList || 'None'}, expected: ₱${txAmountAbs.toFixed(2)}.`;
+          break; // Stop! We found a perfect match!
         }
-      } else {
-        // Ref not found in records
-        matchStatus = 'MISMATCH';
-        errorMessage = `Reference No. "${extractedRef}" was scanned successfully but does not match any transaction in your database. Please make sure the SMS notification has been received.`;
       }
-    } else if (extractedAmount !== null) {
+    }
+
+    // If no perfect match, just use the first Ref No found and report mismatch
+    if (matchStatus !== 'MATCH' && refCandidates.length > 0) {
+      bestExtractedRef = refCandidates[0];
+      bestMatchedTx = transactions.find(t => t.refNo.toUpperCase() === bestExtractedRef) || null;
+      
+      if (bestMatchedTx) {
+        matchStatus = 'MISMATCH';
+        const txAmountAbs = Math.abs(bestMatchedTx.amount);
+        const scannedList = amountCandidates.map(c => `₱${c.toFixed(2)}`).join(', ');
+        errorMessage = `Reference number matches customer "${bestMatchedTx.name}", but the amount on the receipt does not match. Scanned amounts: ${scannedList || 'None'}, expected: ₱${txAmountAbs.toFixed(2)}.`;
+      } else {
+        matchStatus = 'MISMATCH';
+        errorMessage = `Reference No. "${bestExtractedRef}" was scanned successfully but does not match any transaction in your database. Please make sure the SMS notification has been received.`;
+      }
+    } else if (matchStatus !== 'MATCH' && refCandidates.length === 0 && amountCandidates.length > 0) {
       // If we couldn't find an ID, we MUST NOT match by amount only.
-      // Matching by amount only causes dangerous false positives and matches the wrong records.
       matchStatus = 'MISMATCH';
-      errorMessage = `No reference number was detected in the receipt. We cannot securely verify this transaction using only the amount (₱${extractedAmount.toFixed(2)}). Please ensure the reference number is clearly visible.`;
+      errorMessage = `No reference number was detected in the receipt. We cannot securely verify this transaction using only the amount (₱${extractedAmount?.toFixed(2)}). Please ensure the reference number is clearly visible.`;
     }
 
     setOcrData({
-      extractedRef,
-      extractedAmount,
-      matchedTransaction,
+      extractedRef: bestExtractedRef,
+      extractedAmount: bestExtractedAmount,
+      matchedTransaction: bestMatchedTx,
       matchStatus,
       rawText,
       errorMessage,
