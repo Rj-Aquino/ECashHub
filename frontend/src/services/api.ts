@@ -96,13 +96,41 @@ export interface FeeRule {
  * Physical device   → http://<LAN-IP>:3000/api
  * iOS Simulator     → http://localhost:3000/api
  */
-const BASE_URL = process.env.EXPO_PUBLIC_API_URL ?? 'http://10.0.2.2:3000/api';
+import * as SecureStore from 'expo-secure-store';
+
+const BASE_URL = process.env.EXPO_PUBLIC_API_URL || 'http://10.0.2.2:3000/api';
+
+const TOKEN_KEY = 'ecashhub_jwt_token';
+
+// ─── AUTH TOKEN MANAGEMENT ──────────────────────────────────────────────── //
+
+export async function setAuthToken(token: string): Promise<void> {
+  await SecureStore.setItemAsync(TOKEN_KEY, token);
+}
+
+export async function getAuthToken(): Promise<string | null> {
+  return await SecureStore.getItemAsync(TOKEN_KEY);
+}
+
+export async function clearAuthToken(): Promise<void> {
+  await SecureStore.deleteItemAsync(TOKEN_KEY);
+}
 
 // ─── HTTP HELPERS ─────────────────────────────────────────────────────────── //
 
+async function getHeaders(): Promise<HeadersInit> {
+  const headers: HeadersInit = { 'Content-Type': 'application/json' };
+  const token = await getAuthToken();
+  if (token) {
+    headers['Authorization'] = `Bearer ${token}`;
+  }
+  return headers;
+}
+
 async function get<T>(path: string): Promise<T> {
   console.log(`[API] GET ${BASE_URL}${path}`);
-  const res = await fetch(`${BASE_URL}${path}`);
+  const headers = await getHeaders();
+  const res = await fetch(`${BASE_URL}${path}`, { headers });
   if (!res.ok) {
     const body = await res.json().catch(() => ({}));
     throw new Error((body as any).message ?? `Request failed: ${res.status}`);
@@ -112,9 +140,10 @@ async function get<T>(path: string): Promise<T> {
 
 async function post<T>(path: string, body: unknown): Promise<T> {
   console.log(`[API] POST ${BASE_URL}${path}`, body);
+  const headers = await getHeaders();
   const res = await fetch(`${BASE_URL}${path}`, {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
+    headers,
     body: JSON.stringify(body),
   });
   if (!res.ok) {
@@ -126,9 +155,10 @@ async function post<T>(path: string, body: unknown): Promise<T> {
 
 async function put<T>(path: string, body: unknown): Promise<T> {
   console.log(`[API] PUT ${BASE_URL}${path}`, body);
+  const headers = await getHeaders();
   const res = await fetch(`${BASE_URL}${path}`, {
     method: 'PUT',
-    headers: { 'Content-Type': 'application/json' },
+    headers,
     body: JSON.stringify(body),
   });
   if (!res.ok) {
@@ -165,7 +195,7 @@ async function del<T>(path: string): Promise<T> {
 // ─── API SERVICE ──────────────────────────────────────────────────────────── //
 
 export const api = {
-  // ── Auth Endpoints ──
+  // ── Auth Endpoints (Forgot Password & Login) ──
 
   login: (mobileNumber: string, password: string): Promise<{ success: boolean; token: string }> =>
     post('/auth/login', { mobileNumber, password }),
@@ -178,6 +208,20 @@ export const api = {
 
   changePassword: (oldPass: string, newPass: string): Promise<{ success: boolean }> =>
     post('/auth/change-password', { oldPassword: oldPass, newPassword: newPass }),
+
+  resetPassword: (mobileNumber: string, otpCode: string, newPassword: string): Promise<{ success: boolean }> =>
+    post('/auth/reset-password', { mobileNumber, otpCode, newPassword }),
+
+  // ── Auth Endpoints (Registration) ──
+
+  registerSendOtp: (mobileNumber: string): Promise<{ success: boolean }> =>
+    post('/auth/register/send-otp', { mobileNumber }),
+
+  registerVerifyOtp: (mobileNumber: string, otpCode: string): Promise<{ success: boolean }> =>
+    post('/auth/register/verify-otp', { mobileNumber, otpCode }),
+
+  registerAccount: (mobileNumber: string, otpCode: string, fullName: string, password: string): Promise<{ success: boolean; token: string }> =>
+    post('/auth/register', { mobileNumber, otpCode, fullName, password }),
 
   // ── Profile Endpoints ──
 

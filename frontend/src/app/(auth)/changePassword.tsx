@@ -107,6 +107,7 @@ const styles = StyleSheet.create({
     borderRadius: 8,
     paddingVertical: Space.sm,
     paddingHorizontal: Space.md,
+    marginTop: Space.md,
   },
   apiErrorText: {
     fontSize: FontSize.label,

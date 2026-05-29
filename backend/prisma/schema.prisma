@@ -48,14 +48,15 @@ model AuthLog {
 }
 
 model OtpCode {
-  id        String   @id @default(uuid())
-  userId    String
-  otpCode   String
-  isUsed    Boolean  @default(false)
-  expiresAt DateTime
-  createdAt DateTime @default(now())
+  id           String   @id @default(uuid())
+  userId       String?
+  mobileNumber String?
+  otpCode      String
+  isUsed       Boolean  @default(false)
+  expiresAt    DateTime
+  createdAt    DateTime @default(now())
 
-  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  user         User?    @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@map("otp_codes")
 }

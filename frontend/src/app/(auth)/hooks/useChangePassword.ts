@@ -1,5 +1,5 @@
 import { useState, useCallback } from 'react';
-import { useRouter } from 'expo-router';
+import { useRouter, useLocalSearchParams } from 'expo-router';
 import { mockApi } from '@/services/api';
 
 import {
@@ -19,6 +19,7 @@ export interface ChangePasswordErrors {
 
 export default function useChangePassword() {
   const router = useRouter();
+  const params = useLocalSearchParams<{ phone: string; otp: string }>();
 
   // ── Form state ───────────────────────────────────
   const [newPassword, setNewPassword] = useState('');
@@ -65,9 +66,13 @@ export default function useChangePassword() {
     setLoading(true);
 
     try {
-      // Call mockApi reset/change password
-      await mockApi.changePassword('mock-old-password', newPassword);
-      console.log('[useChangePassword] handleChangePassword successful:', { newPassword, confirmPassword });
+      if (!params.phone || !params.otp) {
+        throw new Error('Missing phone number or OTP. Please restart the password reset process.');
+      }
+
+      // Call API to reset password using OTP
+      await mockApi.resetPassword(params.phone, params.otp, newPassword);
+      console.log('[useChangePassword] Password reset successful');
 
       // TODO: toast.success('Password changed successfully!');
 

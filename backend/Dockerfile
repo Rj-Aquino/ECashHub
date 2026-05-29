@@ -14,7 +14,7 @@ COPY prisma ./prisma
 RUN pnpm prisma generate
 COPY . .
 EXPOSE 3000
-CMD ["sh", "-c", "echo '[1/4] Creating migrations...' && npx prisma migrate dev --name init && echo '[2/4] Migrations complete!' && echo '[3/4] Seeding database...' && npx ts-node-dev --respawn=false prisma/seed.ts && echo '[4/4] Seed complete! Starting dev server...' && pnpm dev"]
+CMD ["sh", "-c", "echo '[1/2] Applying migrations...' && npx prisma migrate dev --name init && echo '[2/2] Starting dev server...' && pnpm dev"]
 
 # Build Stage
 FROM base AS build

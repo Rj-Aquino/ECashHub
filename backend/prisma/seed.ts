@@ -29,7 +29,7 @@ async function main() {
     data: {
       fullName: 'John Dela Cruz',
       mobileNumber: '+639763220879',
-      passwordHash: hashPassword('password123'),
+      passwordHash: hashPassword('p@ssword123'),
       role: 'STORE_OWNER',
       accountStatus: 'ACTIVE',
       storeName: "John's E-Cash Hub",
@@ -67,7 +67,7 @@ async function main() {
 
   const getRelativeDate = (daysAgo: number, hoursOffset = 12, minutesOffset = 0) => {
     const d = new Date(now);
-    
+
     if (daysAgo === 0) {
       // Seed today's transactions at the current date and time, offset slightly by seconds
       // so that they appear ordered but are strictly before any newly simulated SMS.

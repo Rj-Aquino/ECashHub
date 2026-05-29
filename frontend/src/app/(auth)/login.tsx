@@ -92,6 +92,13 @@ export default function LoginScreen() {
             Forgot Password?
           </Text>
 
+          {/* ── API / Credentials Error ───────────────── */}
+          {errors.api ? (
+            <View style={styles.apiErrorBanner}>
+              <Text style={styles.apiErrorText}>{errors.api}</Text>
+            </View>
+          ) : null}
+
           {/* Login Button */}
           <AuthButton
             title="Login"
@@ -101,51 +108,6 @@ export default function LoginScreen() {
           />
         </CardContent>
       </Card>
-
-      {/* ── Phone Number ──────────────────────────── */}
-      {/* <AuthTextInput
-        label="Phone Number (+63)"
-        value={phoneNumber}
-        onChangeText={setPhoneNumber}
-        placeholder="+639XX XXX XXXX"
-        keyboardType="phone-pad"
-        errorMessage={errors.phone}
-      /> */}
-
-      {/* ── Password ──────────────────────────────── */}
-      {/* <View>
-        <AuthTextInput
-          label="Password"
-          value={password}
-          onChangeText={setPassword}
-          placeholder="Enter your password"
-          showToggle
-          errorMessage={errors.password}
-        /> */}
-
-      {/* Forgot Password link */}
-      {/* <Pressable
-          onPress={navigateToForgotPassword}
-          style={styles.forgotPasswordRow}
-          hitSlop={8}>
-          <Text style={styles.forgotPasswordText}>Forgot Password?</Text>
-        </Pressable>
-      </View> */}
-
-      {/* ── API / Credentials Error ───────────────── */}
-      {errors.api ? (
-        <View style={styles.apiErrorBanner}>
-          <Text style={styles.apiErrorText}>{errors.api}</Text>
-        </View>
-      ) : null}
-
-      {/* ── Login Button ──────────────────────────── */}
-      {/* <AuthButton
-        title="LOGIN"
-        onPress={handleLogin}
-        loading={loading}
-        style={styles.actionButton}
-      /> */}
     </AuthBaseLayout>
   );
 }

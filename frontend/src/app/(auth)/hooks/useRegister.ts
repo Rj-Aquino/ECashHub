@@ -88,14 +88,12 @@ export default function useRegister() {
     try {
       const normalizedPhone = normalizePhoneToE164(phoneNumber);
 
-      // Call central mock API to send OTP code
-      await mockApi.sendOtp(normalizedPhone);
+      // Call registration-specific send-otp endpoint
+      await mockApi.registerSendOtp(normalizedPhone);
       console.log('[useRegister] sendOtp successful:', { phone: normalizedPhone });
 
       setCodeSent(true);
       startCooldown();
-
-      // TODO: toast.success('OTP sent to your phone number!');
     } catch (error) {
       console.error('[useRegister] Send code failed:', error);
       const message =
@@ -122,12 +120,12 @@ export default function useRegister() {
     try {
       const normalizedPhone = normalizePhoneToE164(phoneNumber);
 
-      // Call central mock API to verify OTP code
-      await mockApi.verifyOtp(normalizedPhone, otp);
+      // Call registration-specific verify-otp endpoint
+      await mockApi.registerVerifyOtp(normalizedPhone, otp);
       console.log('[useRegister] verifyOtp successful:', { phone: normalizedPhone, otp });
 
-      // Navigate to Setup screen to complete registration
-      router.push('/setup');
+      // Navigate to Setup screen, passing phone and otp so it can complete registration
+      router.push(`/setup?phone=${encodeURIComponent(normalizedPhone)}&otp=${encodeURIComponent(otp)}`);
     } catch (error) {
       console.error('[useRegister] OTP verification failed:', error);
       const message =

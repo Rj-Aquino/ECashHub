@@ -111,6 +111,13 @@ export default function ForgotPasswordScreen() {
             errorMessage={errors.otp}
           />
 
+          {/* ── API / Credentials Error ───────────────── */}
+          {errors.api ? (
+            <View style={styles.apiErrorBanner}>
+              <Text style={styles.apiErrorText}>{errors.api}</Text>
+            </View>
+          ) : null}
+
           {/* ── Next Button ───────────────────────────── */}
           <AuthButton
             icon={<ChevronRight size={16} color={TextColors.primary.DEFAULT} />}
@@ -164,5 +171,20 @@ const styles = StyleSheet.create({
   },
   actionButton: {
     marginTop: Space.lg,
+  },
+  apiErrorBanner: {
+    backgroundColor: 'rgba(239, 68, 68, 0.12)',
+    borderWidth: 1,
+    borderColor: 'rgba(239, 68, 68, 0.4)',
+    borderRadius: 8,
+    paddingVertical: Space.sm,
+    paddingHorizontal: Space.md,
+    marginTop: Space.md,
+  },
+  apiErrorText: {
+    fontSize: FontSize.label,
+    fontWeight: FontWeight.medium,
+    color: '#EF4444',
+    textAlign: 'center',
   },
 });

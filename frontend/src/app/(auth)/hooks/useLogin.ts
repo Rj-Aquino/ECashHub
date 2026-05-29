@@ -1,10 +1,10 @@
 import { useState, useCallback } from 'react';
 import { useRouter } from 'expo-router';
-import { mockApi } from '@/services/api';
+import { mockApi, setAuthToken, clearAuthToken } from '@/services/api';
 
 import {
   validatePhone,
-  validatePassword,
+  validateRequired,
   enforcePhonePrefix,
   normalizePhoneToE164,
 } from '@/utils/validation';
@@ -50,7 +50,8 @@ export default function useLogin() {
   const handleLogin = useCallback(async () => {
     // Validate all fields
     const phoneError = validatePhone(phoneNumber);
-    const passwordError = validatePassword(password);
+    // On login, only check the password is non-empty (do NOT enforce complexity rules)
+    const passwordError = validateRequired(password, 'Password');
 
     if (phoneError || passwordError) {
       setErrors({
@@ -67,7 +68,13 @@ export default function useLogin() {
 
       // Call the centralized Mock API login endpoint
       const response = await mockApi.login(normalizedPhone, password);
-      console.log('[useLogin] handleLogin successful:', response);
+      console.log('[useLogin] handleLogin successful');
+
+      // Clear any existing token before storing the new one
+      await clearAuthToken();
+
+      // Store the auth token for subsequent requests
+      await setAuthToken(response.token);
 
       // Navigate to the main app after successful login
       router.replace('/(tabs)/home');

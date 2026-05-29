@@ -16,8 +16,8 @@ import { Lock, User } from "lucide-react-native";
 
 export default function SetupScreen() {
   const {
-    username,
-    setUsername,
+    fullName,
+    setFullName,
     password,
     setPassword,
     confirmPassword,
@@ -40,24 +40,24 @@ export default function SetupScreen() {
           <CardTitle>Setup your account</CardTitle>
         </CardHeader>
         <CardContent>
-          {/* ── Username ──────────────────────────────── */}
+          {/* ── Full Name ──────────────────────────────── */}
           <AuthTextInput
             icon={
               <User
                 size={16}
                 color={
-                  !errors.username
+                  !errors.fullName
                     ? Primary.default
                     : TailwindColors.red.DEFAULT
                 }
               />
             }
-            label="Username"
-            value={username}
-            onChangeText={setUsername}
-            placeholder="Enter your username"
-            autoCapitalize="none"
-            errorMessage={errors.username}
+            label="Full Name"
+            value={fullName}
+            onChangeText={setFullName}
+            placeholder="Enter your full name"
+            autoCapitalize="words"
+            errorMessage={errors.fullName}
           />
 
           {/* ── Password ──────────────────────────────── */}
@@ -100,12 +100,12 @@ export default function SetupScreen() {
             errorMessage={errors.confirmPassword}
           />
 
-      {/* ── API Error ──────────────────────────────── */}
-      {errors.api ? (
-        <View style={styles.apiErrorBanner}>
-          <Text style={styles.apiErrorText}>{errors.api}</Text>
-        </View>
-      ) : null}
+          {/* ── API Error ──────────────────────────────── */}
+          {errors.api ? (
+            <View style={styles.apiErrorBanner}>
+              <Text style={styles.apiErrorText}>{errors.api}</Text>
+            </View>
+          ) : null}
 
           {/* ── Create Account Button ─────────────────── */}
           <AuthButton
@@ -133,6 +133,7 @@ const styles = StyleSheet.create({
     borderRadius: 8,
     paddingVertical: Space.sm,
     paddingHorizontal: Space.md,
+    marginTop: Space.md,
   },
   apiErrorText: {
     fontSize: FontSize.label,

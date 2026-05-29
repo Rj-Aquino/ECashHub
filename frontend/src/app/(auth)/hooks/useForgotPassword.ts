@@ -1,5 +1,6 @@
 import { useState, useCallback, useRef, useEffect } from 'react';
 import { useRouter } from 'expo-router';
+import { mockApi } from '@/services/api';
 
 import {
   validatePhone,
@@ -15,6 +16,7 @@ import {
 export interface ForgotPasswordErrors {
   phone?: string;
   otp?: string;
+  api?: string;
 }
 
 export default function useForgotPassword() {
@@ -45,13 +47,13 @@ export default function useForgotPassword() {
   // ── Phone input with real-time +63 enforcement ───
   const setPhoneNumber = useCallback((raw: string) => {
     setPhoneNumberRaw(enforcePhonePrefix(raw));
-    setErrors((prev) => ({ ...prev, phone: undefined }));
+    setErrors((prev) => ({ ...prev, phone: undefined, api: undefined }));
   }, []);
 
   // ── Clear error on OTP change ────────────────────
   const setOtpWithClear = useCallback((value: string) => {
     setOtp(value);
-    setErrors((prev) => ({ ...prev, otp: undefined }));
+    setErrors((prev) => ({ ...prev, otp: undefined, api: undefined }));
   }, []);
 
   // ── Start cooldown timer ─────────────────────────
@@ -86,21 +88,17 @@ export default function useForgotPassword() {
     try {
       const normalizedPhone = normalizePhoneToE164(phoneNumber);
 
-      // ── TODO: Replace with actual API call ──────────
-      // await api.post('/auth/forgot-password/send-otp', {
-      //   mobileNumber: normalizedPhone,
-      // });
-      // ────────────────────────────────────────────────
+      // Call actual API to send OTP
+      await mockApi.sendOtp(normalizedPhone);
 
       console.log('[useForgotPassword] handleSendCode:', { phone: normalizedPhone });
 
       setCodeSent(true);
       startCooldown();
-
-      // TODO: toast.success('OTP sent to your phone number!');
     } catch (error) {
       console.error('[useForgotPassword] Send code failed:', error);
-      // TODO: toast.error('Failed to send OTP');
+      const message = error instanceof Error ? error.message : 'Failed to send OTP';
+      setErrors((prev) => ({ ...prev, api: message }));
     }
   }, [phoneNumber, startCooldown]);
 
@@ -122,20 +120,17 @@ export default function useForgotPassword() {
     try {
       const normalizedPhone = normalizePhoneToE164(phoneNumber);
 
-      // ── TODO: Replace with actual API call ──────────
-      // await api.post('/auth/forgot-password/verify-otp', {
-      //   mobileNumber: normalizedPhone,
-      //   otpCode: otp,
-      // });
-      // ────────────────────────────────────────────────
+      // Call actual API to verify OTP
+      await mockApi.verifyOtp(normalizedPhone, otp);
 
       console.log('[useForgotPassword] handleNext:', { phone: normalizedPhone, otp });
 
-      // Navigate to Change Password screen
-      router.push('/changePassword');
+      // Navigate to Change Password screen, passing the verified phone and OTP
+      router.push(`/changePassword?phone=${encodeURIComponent(normalizedPhone)}&otp=${encodeURIComponent(otp)}`);
     } catch (error) {
       console.error('[useForgotPassword] OTP verification failed:', error);
-      // TODO: toast.error('Invalid OTP');
+      const message = error instanceof Error ? error.message : 'Invalid OTP';
+      setErrors((prev) => ({ ...prev, api: message }));
     } finally {
       setLoading(false);
     }
