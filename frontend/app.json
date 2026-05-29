@@ -55,7 +55,8 @@
           "photosPermission": "Allow ECashHub to access your photos to scan receipt images.",
           "cameraPermission": "Allow ECashHub to access your camera to scan receipts."
         }
-      ]
+      ],
+      "expo-secure-store"
     ],
     "experiments": {}
   }

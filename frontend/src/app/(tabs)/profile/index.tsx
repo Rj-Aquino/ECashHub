@@ -13,6 +13,8 @@ import BaseModal from "@/components/ui/BaseModal";
 import AuthButton from "@/components/ui/AuthButton";
 import AuthTextInput from "@/components/ui/AuthTextInput";
 import { api } from "@/services/api";
+import { validatePassword, validatePasswordMatch } from "@/utils/validation";
+import { Lock } from "lucide-react-native";
 
 import {
   TextColors,
@@ -35,6 +37,15 @@ export default function ProfileScreen() {
   const [editStoreName, setEditStoreName] = useState("");
   const [saving, setSaving] = useState(false);
   const [errorMsg, setErrorMsg] = useState("");
+
+  // Change Password Form State
+  const [isPasswordModalVisible, setIsPasswordModalVisible] = useState(false);
+  const [oldPassword, setOldPassword] = useState("");
+  const [newPassword, setNewPassword] = useState("");
+  const [confirmPassword, setConfirmPassword] = useState("");
+  const [passErrorMsg, setPassErrorMsg] = useState("");
+  const [passSuccessMsg, setPassSuccessMsg] = useState("");
+  const [changingPass, setChangingPass] = useState(false);
 
   if (loading || !data) {
     return (
@@ -82,6 +93,51 @@ export default function ProfileScreen() {
     }
   };
 
+  const handleOpenChangePassword = () => {
+    setOldPassword("");
+    setNewPassword("");
+    setConfirmPassword("");
+    setPassErrorMsg("");
+    setPassSuccessMsg("");
+    setIsPasswordModalVisible(true);
+  };
+
+  const handleChangePasswordSubmit = async () => {
+    // Validate inputs
+    if (!oldPassword) {
+      setPassErrorMsg("Current Password is required");
+      return;
+    }
+
+    const passError = validatePassword(newPassword);
+    if (passError) {
+      setPassErrorMsg(passError);
+      return;
+    }
+
+    const matchError = validatePasswordMatch(newPassword, confirmPassword);
+    if (matchError) {
+      setPassErrorMsg(matchError);
+      return;
+    }
+
+    try {
+      setChangingPass(true);
+      setPassErrorMsg("");
+      await api.changePassword(oldPassword, newPassword);
+      setPassSuccessMsg("Password updated successfully!");
+      // Close automatically after 1.5 seconds
+      setTimeout(() => {
+        setIsPasswordModalVisible(false);
+      }, 1500);
+    } catch (err: any) {
+      console.error("Failed to change password:", err);
+      setPassErrorMsg(err.message || "Incorrect current password. Please try again.");
+    } finally {
+      setChangingPass(false);
+    }
+  };
+
   const handleLogoutConfirm = () => {
     setIsLogoutModalVisible(false);
     router.replace("/login");
@@ -98,6 +154,7 @@ export default function ProfileScreen() {
 
       <ProfileActions
         onEdit={handleOpenEdit}
+        onChangePassword={handleOpenChangePassword}
         onLogOut={() => setIsLogoutModalVisible(true)}
       />
 
@@ -148,6 +205,78 @@ export default function ProfileScreen() {
               variant="outline"
               onPress={() => setIsEditModalVisible(false)}
               disabled={saving}
+              style={styles.actionButton}
+            />
+          </View>
+        </View>
+      </BaseModal>
+
+      {/* Change Password Modal */}
+      <BaseModal
+        visible={isPasswordModalVisible}
+        onClose={() => !changingPass && setIsPasswordModalVisible(false)}
+        title="CHANGE PASSWORD">
+        <View style={styles.modalBody}>
+          <AuthTextInput
+            icon={<Lock size={16} color={TextColors.primary.DEFAULT} />}
+            label="Current Password"
+            value={oldPassword}
+            onChangeText={(t) => {
+              setOldPassword(t);
+              setPassErrorMsg("");
+            }}
+            placeholder="Enter current password"
+            showToggle
+            editable={!changingPass && !passSuccessMsg}
+          />
+
+          <AuthTextInput
+            icon={<Lock size={16} color={TextColors.primary.DEFAULT} />}
+            label="New Password"
+            value={newPassword}
+            onChangeText={(t) => {
+              setNewPassword(t);
+              setPassErrorMsg("");
+            }}
+            placeholder="Enter new password"
+            showToggle
+            editable={!changingPass && !passSuccessMsg}
+          />
+
+          <AuthTextInput
+            icon={<Lock size={16} color={TextColors.primary.DEFAULT} />}
+            label="Confirm New Password"
+            value={confirmPassword}
+            onChangeText={(t) => {
+              setConfirmPassword(t);
+              setPassErrorMsg("");
+            }}
+            placeholder="Re-enter new password"
+            showToggle
+            editable={!changingPass && !passSuccessMsg}
+          />
+
+          {passErrorMsg ? (
+            <Text style={styles.errorText}>{passErrorMsg}</Text>
+          ) : null}
+
+          {passSuccessMsg ? (
+            <Text style={[styles.errorText, { color: SemanticColors.success }]}>{passSuccessMsg}</Text>
+          ) : null}
+
+          <View style={styles.modalActions}>
+            <AuthButton
+              title={changingPass ? "UPDATING..." : "UPDATE PASSWORD"}
+              variant="primary"
+              onPress={handleChangePasswordSubmit}
+              disabled={changingPass || !!passSuccessMsg}
+              style={styles.actionButton}
+            />
+            <AuthButton
+              title={passSuccessMsg ? "CLOSE" : "CANCEL"}
+              variant="outline"
+              onPress={() => setIsPasswordModalVisible(false)}
+              disabled={changingPass}
               style={styles.actionButton}
             />
           </View>

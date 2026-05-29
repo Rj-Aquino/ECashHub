@@ -12,11 +12,13 @@ import { LogOut, SquarePen, Trash2 } from "lucide-react-native";
 
 interface ProfileActionsProps {
   onEdit: () => void;
+  onChangePassword: () => void;
   onLogOut: () => void;
 }
 
 export default function ProfileActions({
   onEdit,
+  onChangePassword,
   onLogOut,
 }: ProfileActionsProps) {
   return (
@@ -27,6 +29,13 @@ export default function ProfileActions({
           <SquarePen color={TextColors.primary.DEFAULT} size={20} />
           <ButtonTitle style={{ color: TextColors.primary.DEFAULT }}>
             Edit Profile
+          </ButtonTitle>
+        </Button>
+
+        {/* Change Password */}
+        <Button size="lg" variant="outline" fullWidth onPress={onChangePassword}>
+          <ButtonTitle style={{ color: TextColors.primary.DEFAULT }}>
+            Change Password
           </ButtonTitle>
         </Button>
 

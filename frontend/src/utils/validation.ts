@@ -147,6 +147,16 @@ export function validatePassword(password: string): ValidationResult {
     return `Password must be at least ${PASSWORD_MIN_LENGTH} characters`;
   }
 
+  if (!/[0-9]/.test(password)) {
+    return 'Password must contain at least 1 number';
+  }
+
+  // Require at least one special character.
+  // We check if it contains any character that is not alphanumeric.
+  if (!/[^a-zA-Z0-9]/.test(password)) {
+    return 'Password must contain at least 1 special character';
+  }
+
   if (password.length > PASSWORD_MAX_LENGTH) {
     return `Password must not exceed ${PASSWORD_MAX_LENGTH} characters`;
   }
